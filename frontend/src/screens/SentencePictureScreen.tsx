@@ -1,12 +1,15 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { View, Text, Pressable, TextInput, StyleSheet, ScrollView, Image, ActivityIndicator, Alert, Platform, Modal } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import LanguageToggle from "../components/LanguageToggle";
+import ProfileAvatar from "../components/ProfileAvatar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { useSettings } from "../context/SettingsContext";
 import { useResponsive } from "../modules/responsive";
-import { speak } from "../modules/tts";
+import { speakSentences } from "../modules/tts";
+import { sentenceAt, splitSentences } from "../modules/sentences";
+import { VIDEO_SENTENCE_STARTS } from "../modules/videoTimings";
 import { t, TKey } from "../modules/i18n";
 import { parseSceneGraph, conceptByKey, CONCEPTS, SUBJECTS, REFERENCES, findWordEmoji } from "../modules/sentenceScene";
 import { getPictogramUrl } from "../modules/aacPictograms";
@@ -49,7 +52,12 @@ import SceneComposer from "../components/SceneComposer";
 import SceneStage from "../components/SceneStage";
 import MathStage from "../components/MathStage";
 import LessonVideo from "../components/LessonVideo";
-import { lessonVideo } from "../modules/lessonVideos";
+import { clipScriptLesson, lessonVideo } from "../modules/lessonVideos";
+
+/** A sentence as typed, spoken or stored, without case, spacing or the final full stop. */
+function sameSentence(s: string): string {
+  return s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!?]+$/, "");
+}
 import { parseMath, parseWordProblem, storyWithoutQuestion, sumStory } from "../modules/mathScene";
 import { getActiveProfile } from "../modules/childProfiles";
 import { snapToLesson } from "../modules/voiceMatch";
@@ -69,7 +77,7 @@ const EXAMPLE_KEYS: TKey[] = ["spExample1", "spExample2", "spExample3", "spExamp
 type ImgSource = "library" | "library-new" | "ai-saved";
 
 export default function SentencePictureScreen({ initialText = "", lesson, onBack, onOpenSettings }: Props) {
-  const { isTablet } = useResponsive();
+  const { isTablet, height } = useResponsive();
   const { settings } = useSettings();
   const lang = settings.language;
   const tt = (k: TKey) => t(k, lang);
@@ -115,9 +123,23 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
   const [text, setText] = useState(current?.say ?? initialText);
   // only while the box still says this lesson's sentence
   // the chapter lesson whose sentence is in the box — typed, spoken or tapped — and its clip
-  const said = text.trim().toLowerCase().replace(/[.!?]+$/, "");
-  const saidLesson = said ? course.chapter.lessons.find((l) => l.say.toLowerCase() === said) ?? null : null;
+  const said = sameSentence(text);
+  const saidLesson = said ? course.chapter.lessons.find((l) => sameSentence(l.say) === said) ?? null : null;
   const currentVideo = saidLesson ? lessonVideo(saidLesson.id) : null;
+  // the sentence being read right now (by the clip or by read-aloud), highlighted in the lesson list
+  const [readingIdx, setReadingIdx] = useState(-1);
+  const saidSentences = useMemo(() => (saidLesson ? splitSentences(saidLesson.say) : []), [saidLesson]);
+  useEffect(() => setReadingIdx(-1), [saidLesson]);
+  // what the clip says: its own Grade 3 lesson when another grade's lesson borrows it
+  const scriptId = saidLesson && lessonVideo(saidLesson.id) ? clipScriptLesson(saidLesson.id) : undefined;
+  const scriptSentences = useMemo(() => {
+    if (!scriptId || scriptId === saidLesson?.id) return saidSentences;
+    const own = chapterById(scriptId.replace(/-\d+$/, ""))?.chapter.lessons.find((l) => l.id === scriptId);
+    return own ? splitSentences(own.say) : saidSentences;
+  }, [scriptId, saidSentences]);
+  function readAloud(sentence: string) {
+    speakSentences(splitSentences(sentence), lang, settings.soundEnabled, settings.speechRate, setReadingIdx);
+  }
   // saying another lesson's sentence moves to that lesson (header, list, answer)
   useEffect(() => {
     if (!saidLesson) return;
@@ -458,9 +480,9 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
 
   function readBack(sentence: string) {
     // a lesson clip already says its sentence in its own voice
-    const s = sentence.trim().toLowerCase().replace(/[.!?]+$/, "");
-    const hasClip = course.chapter.lessons.some((l) => l.say.toLowerCase() === s && !!lessonVideo(l.id));
-    if (settings.autoSpeak && sentence.trim() && !hasClip) speak(sentence, lang, settings.soundEnabled, settings.speechRate);
+    const s = sameSentence(sentence);
+    const hasClip = course.chapter.lessons.some((l) => sameSentence(l.say) === s && !!lessonVideo(l.id));
+    if (settings.autoSpeak && sentence.trim() && !hasClip) readAloud(sentence);
   }
 
   async function toggleMic() {
@@ -531,10 +553,39 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
           ? tt("spBadgeLibraryAi")
           : tt("spBadgeInstant");
 
+  // the lesson list shows lessons with a video first (a chapter with parts keeps its order,
+  // since its parts are headings over runs of lessons); each keeps its own number
+  const listOrder = useMemo(() => {
+    const all = course.chapter.lessons.map((_, i) => i);
+    if (course.chapter.parts?.length) return all;
+    const has = (i: number) => !!lessonVideo(course.chapter.lessons[i].id);
+    return [...all.filter(has), ...all.filter((i) => !has(i))];
+  }, [course]);
+
+  // "Start over" and "Switch Chapter": under the picture, or over the lesson list for a clip
+  const startOverRow = (
+    <View style={styles.buildRow}>
+      <Pressable
+        onPress={() => {
+          resetScene();
+          setText("");
+        }}
+        style={styles.buildReset}
+      >
+        <Ionicons name="refresh-outline" size={16} color={colors.forestDark} />
+        <Text style={styles.buildToggleText}>{tt("spStartOver")}</Text>
+      </Pressable>
+      <Pressable onPress={() => setPickerOpen(true)} style={styles.buildReset}>
+        <Ionicons name="book-outline" size={16} color={colors.forestDark} />
+        <Text style={styles.buildToggleText}>Switch Chapter</Text>
+      </Pressable>
+    </View>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-        <View style={styles.header}>
+        <View style={[styles.header, isTablet && styles.headerTablet]}>
           <View style={[styles.headerInner, isTablet && styles.headerInnerTablet]}>
             <Pressable onPress={onBack} style={styles.backBtn} hitSlop={10} accessibilityLabel={tt("back")}>
               <Ionicons name="chevron-back" size={22} color={colors.textDark} />
@@ -559,7 +610,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
             </Pressable>
             {getActiveProfile() && (
               <View style={styles.childHeaderPill}>
-                <Text style={{ fontSize: 16 }}>{getActiveProfile()!.avatarIcon}</Text>
+                <ProfileAvatar uri={getActiveProfile()!.photoUrl || getActiveProfile()!.faceEnrollment?.photoUri} size={28} />
                 <Text style={styles.childHeaderPillText} numberOfLines={1}>
                   {getActiveProfile()!.name.split(" ")[0]}
                 </Text>
@@ -572,17 +623,34 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={[styles.body, isTablet && styles.bodyTablet]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.body, isTablet && styles.bodyTablet]} keyboardShouldPersistTaps="handled" scrollEnabled={!isTablet || !currentVideo}>
+          <View style={[styles.learningLayout, isTablet && styles.learningLayoutTablet]}>
+          <View style={[styles.pictureColumn, isTablet && styles.pictureColumnTablet]}>
           <View style={[styles.stageWrap, isTablet && styles.stageWrapTablet]}>
             {!picked && !text.trim() ? (
               // a chapter just opened: nothing is drawn until a lesson is tapped
-              <View style={styles.pickStage}>
-                <Ionicons name="hand-left-outline" size={40} color={colors.forest} />
+              <View style={[styles.pickStage, isTablet && styles.pickStageTablet]}>
+                <View style={styles.pickStageIcon}>
+                  <Ionicons name="book-outline" size={26} color={colors.forest} />
+                </View>
                 <Text style={styles.pickStageText}>{tt("lsPickLesson")}</Text>
               </View>
             ) : currentVideo ? (
               // the lesson's own real-life clip takes the place of the picture
-              <LessonVideo key={saidLesson?.id} source={currentVideo} />
+              <LessonVideo
+                key={saidLesson?.id}
+                source={currentVideo}
+                onTime={(t, duration) => {
+                  // the clip's own caption times; an even split only for a clip without them
+                  const starts = scriptId ? VIDEO_SENTENCE_STARTS[scriptId] : undefined;
+                  const i = starts
+                    ? starts.reduce<number>((at, start, si) => (start !== null && t + 0.05 >= start ? si : at), -1)
+                    : duration > 0
+                      ? sentenceAt(scriptSentences, t / duration)
+                      : 0;
+                  setReadingIdx((prev) => (prev === i ? prev : i));
+                }}
+              />
             ) : img ? (
               <Pressable
                 onPress={() => setZoomModalOpen(true)}
@@ -651,165 +719,50 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
             )}
           </View>
 
-          {aiError && <Text style={styles.aiError}>{aiError}</Text>}
-
-          {/* AI Picture Action Bar */}
-          <View style={styles.chapterActionRow}>
-            {img ? (
-              <>
-                <Pressable
-                  onPress={() => setImg(null)}
-                  style={[styles.actionBtn, styles.actionBtnSecondary]}
+          {/* under a lesson clip: the paragraph it reads, the spoken sentence highlighted;
+              the buttons come after it */}
+          {currentVideo && saidLesson && (
+            <View style={styles.readAlong}>
+              {isTablet ? (
+                <ScrollView
+                  style={{ maxHeight: Math.min(150, Math.max(90, height * 0.18)) }}
+                  contentContainerStyle={styles.readAlongContent}
+                  nestedScrollEnabled
+                  showsVerticalScrollIndicator
                 >
-                  <Ionicons name="flash-outline" size={17} color={colors.forestDark} />
-                  <Text style={styles.actionBtnTextSecondary}>{tt("spInstantScene")}</Text>
-                </Pressable>
-                <Pressable
-                  onPress={makeAiPicture}
-                  disabled={aiLoading}
-                  style={[styles.actionBtn, styles.actionBtnPrimary, aiLoading && { opacity: 0.6 }]}
-                >
-                  {aiLoading ? (
-                    <ActivityIndicator size="small" color="white" />
-                  ) : (
-                    <Ionicons name="sparkles" size={17} color="white" />
-                  )}
-                  <Text style={styles.actionBtnTextPrimary}>
-                    {aiLoading ? "Generating..." : "Regenerate AI Picture"}
+                  <Text style={styles.readAlongText}>
+                    {scriptSentences.map((s, si) => (
+                      <Text key={si} style={si === readingIdx ? styles.readingNow : undefined}>
+                        {s}
+                        {si < scriptSentences.length - 1 ? " " : ""}
+                      </Text>
+                    ))}
                   </Text>
-                </Pressable>
-              </>
-            ) : (
-              <Pressable
-                onPress={makeAiPicture}
-                disabled={aiLoading}
-                style={[styles.actionBtn, styles.actionBtnPrimary, styles.actionBtnFull, aiLoading && { opacity: 0.6 }]}
-              >
-                {aiLoading ? (
-                  <ActivityIndicator size="small" color="white" />
-                ) : (
-                  <Ionicons name="sparkles" size={19} color="white" />
-                )}
-                <View style={{ alignItems: "center" }}>
-                  <Text style={styles.actionBtnTextPrimary}>
-                    {aiLoading ? "Creating High Quality Picture..." : `Generate Picture (${label(course.chapter.title, lang)})`}
-                  </Text>
-                  <Text style={styles.actionBtnSubtext}>
-                    {isPrepositionChapter(activeChapterId) ? "Only Preposition Sentences" : `${label(course.subject.title, lang)} Style`}
-                  </Text>
-                </View>
-              </Pressable>
-            )}
-          </View>
-
-
-
-          {/* Lesson Navigation Bar */}
-          <View style={styles.lessonNavRow}>
-            <Pressable
-              onPress={() => goToLesson(lessonIdx - 1)}
-              disabled={!picked || lessonIdx === 0}
-              style={[styles.navBtn, (!picked || lessonIdx === 0) && { opacity: 0.35 }]}
-              accessibilityLabel={tt("lsPrevious")}
-            >
-              <Ionicons name="chevron-back" size={18} color={colors.forestDark} />
-              <Text style={styles.navBtnText}>{tt("lsPrevShort")}</Text>
-            </Pressable>
-            <Pressable onPress={() => setPickerOpen(true)} style={styles.lessonCounter}>
-              <Text style={styles.lessonCounterText}>
-                {picked ? `${tt("lsLessonOf").replace("{i}", String(lessonIdx + 1)).replace("{n}", String(course.chapter.lessons.length))}` : tt("lsPickLesson")}
-              </Text>
-              <Ionicons name="chevron-down" size={14} color={colors.forest} />
-            </Pressable>
-            <Pressable
-              onPress={() => goToLesson(picked ? lessonIdx + 1 : 0)}
-              disabled={lessonIdx >= course.chapter.lessons.length - 1}
-              style={[styles.navBtn, lessonIdx >= course.chapter.lessons.length - 1 && { opacity: 0.35 }]}
-              accessibilityLabel={tt("lsNext")}
-            >
-              <Text style={styles.navBtnText}>{tt("lsNextShort")}</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.forestDark} />
-            </Pressable>
-          </View>
-
-          <View style={styles.buildRow}>
-            <Pressable
-              onPress={() => {
-                resetScene();
-                setText("");
-              }}
-              style={styles.buildReset}
-            >
-              <Ionicons name="refresh-outline" size={16} color={colors.forestDark} />
-              <Text style={styles.buildToggleText}>{tt("spStartOver")}</Text>
-            </Pressable>
-            <Pressable onPress={() => setPickerOpen(true)} style={styles.buildReset}>
-              <Ionicons name="book-outline" size={16} color={colors.forestDark} />
-              <Text style={styles.buildToggleText}>Switch Chapter</Text>
-            </Pressable>
-          </View>
-
-          {/* what the engine understood */}
-          {math ? null : buildMode ? (
-            <View style={styles.chips}>
-              {sessionChipEntries(session).map((chip) => {
-                const isHidden = !!hiddenChipKeys[chip.key];
-                return (
-                  <Chip
-                    key={chip.key}
-                    on={!isHidden}
-                    text={chip.text}
-                    onPress={() => toggleKeyword(chip.key)}
-                  />
-                );
-              })}
+                </ScrollView>
+              ) : (
+                <Text style={styles.readAlongText}>
+                  {scriptSentences.map((s, si) => (
+                    <Text key={si} style={si === readingIdx ? styles.readingNow : undefined}>
+                      {s}
+                      {si < scriptSentences.length - 1 ? " " : ""}
+                    </Text>
+                  ))}
+                </Text>
+              )}
             </View>
-          ) : !concept ? (
-            <View style={styles.chips}>
-              {graph.subject?.size && graph.subject.size !== "normal" && <Chip on text={graph.subject.size} />}
-              {graph.subject && graph.subject.count > 1 && <Chip on text={`${graph.subject.count}`} />}
-              <Chip on={!!graph.subject?.color} text={graph.subject?.color ?? "colour"} />
-              <Chip on={!!graph.subject} text={graph.subject?.type ?? "thing"} />
-              {graph.subject?.action && <Chip on text={graph.subject.action} />}
-              <Chip on={!!graph.relation} text={graph.relation ?? "where"} />
-              <Chip on={!!graph.reference} text={graph.reference?.type ?? "object"} />
-            </View>
-          ) : null}
-          {!concept && !buildMode && graph.subject && (
-            <Text style={styles.understood}>
-              {pct >= 60 ? tt("spUnderstoodWell") : tt("spPartlyUnderstood")} {tt("spUnderstoodSuffix").replace("{pct}", String(pct))}
-            </Text>
           )}
 
-          <TextInput
-            value={text}
-            onChangeText={typeText}
-            placeholder={tt("spTypeSentencePlaceholder")}
-            placeholderTextColor={colors.textLight}
-            style={styles.input}
-            multiline
-          />
-          <Pressable onPress={toggleMic} disabled={sttBusy} style={[styles.micRow, recording && styles.micRowOn]}>
-            {sttBusy ? <ActivityIndicator color="white" /> : <Ionicons name={recording ? "stop" : "mic-outline"} size={22} color="white" />}
-            <Text style={styles.micRowText}>{recording ? tt("spListeningTapStop") : sttBusy ? tt("spTurningSpeechToText") : tt("spSpeakSentence")}</Text>
-          </Pressable>
-          <Text style={styles.micHint}>{tt("spKeyboardMicHint2")}</Text>
-
-          <View style={styles.actionRow}>
-            <Pressable onPress={() => speak(text, lang, settings.soundEnabled, settings.speechRate)} style={styles.speakBtn}>
-              <Ionicons name="volume-medium-outline" size={18} color={colors.forestDark} />
-              <Text style={styles.speakBtnText}>{tt("spReadAloud")}</Text>
-            </Pressable>
-            <Pressable onPress={() => setText("")} style={styles.clearBtn}>
-              <Text style={styles.clearBtnText}>{tt("spClear")}</Text>
-            </Pressable>
+          {/* the picture tools, typing box and mic are gone from lessons; these two stay, over the lesson list */}
+          {startOverRow}
           </View>
 
+          <LessonPanel tablet={isTablet} maxHeight={Math.max(300, Math.min(560, height - 220))}>
           {course ? (
             <>
               <Text style={styles.sectionLabel}>{tt("lsAllLessons")}</Text>
               <View style={styles.exampleWrap}>
-                {course.chapter.lessons.map((l, i) => {
+                {listOrder.map((i) => {
+                  const l = course.chapter.lessons[i];
                   const on = picked && i === lessonIdx;
                   const parts = course.chapter.parts ?? [];
                   const partIdx = parts.findIndex((p) => p.from === i);
@@ -844,23 +797,25 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
                       <View style={{ flex: 1, gap: 4 }}>
                         {/* the sentence first — the same words as the box and the picture —
                             then the question about it */}
-                        <Text style={styles.exampleText}>{l.say}</Text>
-                        {l.question && l.question !== l.say && (
-                          <Text style={styles.questionText}>
-                            {tt("lsQuestion")}: {l.question}
-                          </Text>
-                        )}
-                        {/* the current lesson's answer lives here, not above the picture */}
-                        {on && l.answer && !math && (showAnswer ? (
-                          <Text style={styles.answerText}>
-                            {tt("lsAnswer")}: {l.answer}
+                        {l === saidLesson && readingIdx >= 0 && scriptSentences === saidSentences ? (
+                          // the sentence being read stands out, so the child can follow along
+                          <Text style={styles.exampleText}>
+                            {saidSentences.map((s, si) => (
+                              <Text key={si} style={si === readingIdx ? styles.readingNow : styles.readingRest}>
+                                {s}
+                                {si < saidSentences.length - 1 ? " " : ""}
+                              </Text>
+                            ))}
                           </Text>
                         ) : (
-                          <Pressable onPress={() => setShowAnswer(true)} hitSlop={8} style={styles.answerLink}>
-                            <Ionicons name="eye-outline" size={15} color={colors.forest} />
-                            <Text style={styles.answerLinkText}>{tt("lsShowAnswer")}</Text>
-                          </Pressable>
-                        ))}
+                          <Text style={styles.exampleText}>{l.say}</Text>
+                        )}
+                        {lessonVideo(l.id) && (
+                          <View style={styles.videoBadge}>
+                            <Ionicons name="videocam" size={12} color={colors.forestDark} />
+                            <Text style={styles.videoBadgeText}>Video</Text>
+                          </View>
+                        )}
                       </View>
                     </Pressable>
                     )}
@@ -903,6 +858,8 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
               .replace("{things}", Object.keys(SUBJECTS).slice(0, 5).join(", "))
               .replace("{objects}", Object.keys(REFERENCES).slice(0, 5).join(", "))}
           </Text>
+          </LessonPanel>
+          </View>
         </ScrollView>
       </SafeAreaView>
 
@@ -1156,12 +1113,27 @@ function Feature({ label, absentLabel, present, glyph }: { label: string; absent
   );
 }
 
+function LessonPanel({ tablet, maxHeight, children }: { tablet: boolean; maxHeight: number; children: ReactNode }) {
+  if (!tablet) return <View style={styles.lessonColumn}>{children}</View>;
+  return (
+    <ScrollView
+      style={[styles.lessonColumn, styles.lessonColumnTablet, { maxHeight }]}
+      contentContainerStyle={styles.lessonColumnContent}
+      showsVerticalScrollIndicator
+      nestedScrollEnabled
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 22,
     paddingTop: 12,
     paddingBottom: 6,
   },
+  headerTablet: { paddingHorizontal: 28 },
   headerInner: {
     width: "100%",
     flexDirection: "row",
@@ -1169,7 +1141,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   headerInnerTablet: {
-    maxWidth: 820,
+    maxWidth: 1160,
     alignSelf: "center",
   },
   backBtn: {
@@ -1196,18 +1168,25 @@ const styles = StyleSheet.create({
   headerSub: { color: colors.textMid, fontSize: 13, marginTop: 3 },
   body: { paddingHorizontal: 16, paddingTop: 12, gap: 14, paddingBottom: 40 },
   bodyTablet: {
-    maxWidth: 900,
+    maxWidth: 1160,
     alignSelf: "center",
     width: "100%",
     paddingHorizontal: 28,
   },
+  learningLayout: { gap: 14 },
+  learningLayoutTablet: { flexDirection: "row", alignItems: "flex-start", gap: 24 },
+  pictureColumn: { width: "100%", gap: 14 },
+  pictureColumnTablet: { width: "51.5%" },
+  lessonColumn: { width: "100%", gap: 10 },
+  lessonColumnTablet: { width: "45.5%", paddingTop: 2, flexGrow: 0, flexShrink: 1 },
+  lessonColumnContent: { gap: 10, paddingBottom: 14 },
   stageWrap: {
     position: "relative",
     width: "100%",
   },
   stageWrapTablet: {
     width: "100%",
-    maxWidth: 580,
+    maxWidth: 620,
     alignSelf: "center",
   },
   stageWhite: {
@@ -1347,8 +1326,6 @@ const styles = StyleSheet.create({
   chipOff: { backgroundColor: colors.cardMuted },
   chipText: { fontSize: 13, fontWeight: "700" },
   understood: { fontSize: 11.5, color: colors.textMid, marginTop: -4 },
-  answerText: { fontSize: 14, fontWeight: "800", color: colors.forest },
-  questionText: { fontSize: 13.5, color: colors.textLight, fontWeight: "600" },
   pickStage: {
     width: "100%",
     aspectRatio: 320 / 300,
@@ -1360,7 +1337,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.card,
   },
-  pickStageText: { fontSize: 17, fontWeight: "800", color: colors.forestDark, textAlign: "center" },
+  pickStageTablet: { aspectRatio: undefined, minHeight: 250 },
+  pickStageIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: colors.forestLight, alignItems: "center", justifyContent: "center" },
+  pickStageText: { fontSize: 16, fontWeight: "700", color: colors.forestDark, textAlign: "center", paddingHorizontal: 16 },
   headerPart: { fontSize: 12, color: colors.forest, fontWeight: "700", marginTop: 1 },
   partHeading: { fontSize: 14.5, fontWeight: "800", color: colors.forest },
   partCount: { fontSize: 12, color: colors.textLight, fontWeight: "600", marginTop: 2 },
@@ -1376,8 +1355,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   partHeaderOn: { borderColor: colors.forest },
-  answerLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
-  answerLinkText: { fontSize: 14, fontWeight: "700", color: colors.forest },
   lessonRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   lessonRowOn: { borderColor: colors.forest, backgroundColor: colors.forestLight },
   lessonNum: {
@@ -1457,6 +1434,29 @@ const styles = StyleSheet.create({
   exampleWrap: { gap: 10 },
   example: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 22, paddingVertical: 16, paddingHorizontal: 18 },
   exampleText: { fontSize: 15, color: colors.textDark, fontWeight: "600" },
+  readingNow: { backgroundColor: colors.yellow, color: colors.forestDark, fontWeight: "800" },
+  readingRest: { color: colors.textMid },
+  videoBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    backgroundColor: colors.lime,
+  },
+  videoBadgeText: { fontSize: 11, fontWeight: "800", color: colors.forestDark },
+  readAlong: {
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  readAlongContent: { flexGrow: 0, paddingBottom: 12 },
+  readAlongText: { fontSize: 17, lineHeight: 27, color: colors.textDark, fontWeight: "600" },
   hint: { fontSize: 12.5, color: colors.textMid, lineHeight: 19, marginTop: 10 },
   concept: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 16 },
   conceptRow: { flexDirection: "row", gap: 18, alignItems: "flex-end", flexWrap: "wrap", justifyContent: "center" },

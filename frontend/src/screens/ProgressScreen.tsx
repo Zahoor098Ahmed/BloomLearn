@@ -20,6 +20,7 @@ import {
   type ProgressData,
 } from "../modules/progress";
 import { SUBJECT_LOOK } from "../components/subjectLook";
+import ProfileAvatar from "../components/ProfileAvatar";
 import { colors, type } from "../theme";
 import { getActiveProfile, subscribeActiveChild, type ChildProfile } from "../modules/childProfiles";
 
@@ -102,9 +103,7 @@ export default function ProgressScreen({ onOpenSubject, onOpenChapter }: Props) 
           {child && (
             <View style={styles.childHeader}>
               <View style={styles.childHeaderLeft}>
-                <View style={styles.childAvatarBadge}>
-                  <Text style={{ fontSize: 24 }}>{child.avatarIcon}</Text>
-                </View>
+                <ProfileAvatar uri={child.photoUrl || child.faceEnrollment?.photoUri} size={44} />
                 <View>
                   <Text style={styles.childHeaderName}>{child.name}'s Learning Report</Text>
                   <Text style={styles.childHeaderMeta}>
@@ -327,8 +326,8 @@ function weekday(d: Date, lang: string): string {
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 32 },
-  bodyTablet: { maxWidth: 720, alignSelf: "center", width: "100%" },
-  card: { backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.border, padding: 18 },
+  bodyTablet: { maxWidth: 1120, alignSelf: "center", width: "100%", paddingHorizontal: 28 },
+  card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 18 },
   overall: { marginTop: 18, flexDirection: "row", alignItems: "center", gap: 20 },
   ringNum: { fontSize: 26, fontWeight: "800", color: colors.textDark },
   ringLabel: { fontSize: 11, fontWeight: "700", color: colors.textMid, textTransform: "uppercase", letterSpacing: 1 },
@@ -340,14 +339,14 @@ const styles = StyleSheet.create({
   miniValue: { fontSize: 22, fontWeight: "800", color: colors.textDark },
   continue: { marginTop: 12, flexDirection: "row", alignItems: "center", gap: 14 },
   continueIcon: { width: 46, height: 46, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  continueTitle: { fontSize: 16.5, fontWeight: "800", color: colors.textDark, marginTop: 2 },
+  continueTitle: { fontSize: 16.5, fontWeight: "700", color: colors.textDark, marginTop: 2 },
   continueSub: { fontSize: 12.5, color: colors.textMid, marginTop: 2 },
   playBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
   sectionRow: { flexDirection: "row", alignItems: "center", marginTop: 26, marginBottom: 10, marginHorizontal: 4 },
   sectionRight: { fontSize: 13, fontWeight: "800", color: colors.forest },
   subjectHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   subjectIcon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  subjectTitle: { fontSize: 16.5, fontWeight: "800", color: colors.textDark },
+  subjectTitle: { fontSize: 16.5, fontWeight: "700", color: colors.textDark },
   subjectSub: { fontSize: 12.5, color: colors.textMid, marginTop: 2 },
   subjectPct: { fontSize: 18, fontWeight: "800" },
   gradeRows: { marginTop: 14, gap: 8 },
@@ -411,14 +410,6 @@ const styles = StyleSheet.create({
     gap: 12,
     flex: 1,
   },
-  childAvatarBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#e8f5e9",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   childHeaderName: {
     fontSize: 15.5,
     fontWeight: "800",
@@ -433,12 +424,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#dcfce7",
+    backgroundColor: colors.forestLight,
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#bbf7d0",
+    borderColor: colors.border,
   },
   drBadgeText: {
     fontSize: 11,

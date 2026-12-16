@@ -69,15 +69,15 @@ export default function WelcomeScreen({ onGetStarted }: Props) {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 36, paddingBottom: 32 },
+  body: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 32 },
   bodyTablet: { maxWidth: 560, alignSelf: "center", width: "100%" },
   hero: { alignItems: "center" },
   center: { textAlign: "center" },
-  card: { marginTop: 28, backgroundColor: colors.card, borderRadius: 22, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  card: { marginTop: 28, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
-  divider: { borderTopWidth: 1, borderTopColor: "#f1ece2" },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
   icon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  rowTitle: { fontSize: 15.5, fontWeight: "800", color: colors.textDark },
+  rowTitle: { fontSize: 15.5, fontWeight: "700", color: colors.textDark },
   rowSub: { fontSize: 13, color: colors.textMid, marginTop: 2, lineHeight: 18 },
   label: { marginTop: 26, marginBottom: 10, marginHorizontal: 4 },
   start: {
@@ -87,9 +87,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.forest,
-    borderRadius: 18,
+    borderRadius: 16,
     paddingVertical: 17,
   },
-  startText: { color: "white", fontSize: 16.5, fontWeight: "800" },
+  startText: { color: "white", fontSize: 16, fontWeight: "700" },
   trust: { textAlign: "center", fontSize: 12.5, color: colors.textLight, marginTop: 14 },
 });

@@ -25,7 +25,11 @@ export default function TabBar({ active, onChange }: TabBarProps) {
   const { isTablet } = useResponsive();
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View style={[
+      styles.bar,
+      isTablet && styles.barTablet,
+      { paddingBottom: Math.max(insets.bottom, isTablet ? 12 : 8) },
+    ]}>
       <View style={[styles.inner, isTablet && styles.innerTablet]}>
         {TABS.map((tab) => {
           const on = active === tab.key;
@@ -34,14 +38,16 @@ export default function TabBar({ active, onChange }: TabBarProps) {
             <Pressable
               key={tab.key}
               onPress={() => onChange(tab.key)}
-              style={styles.item}
+              style={styles.touchTarget}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
             >
-              <Ionicons name={on ? tab.iconOn : tab.icon} size={24} color={tint} />
-              <Text style={[styles.label, { color: tint, fontWeight: on ? "700" : "500" }]} numberOfLines={1}>
-                {t(tab.label, settings.language)}
-              </Text>
+              <View style={[styles.item, on && styles.itemActive]}>
+                <Ionicons name={on ? tab.iconOn : tab.icon} size={isTablet ? 24 : 21} color={tint} />
+                <Text style={[styles.label, isTablet && styles.labelTablet, { color: tint, fontWeight: on ? "700" : "500" }]} numberOfLines={1}>
+                  {t(tab.label, settings.language)}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
@@ -51,9 +57,37 @@ export default function TabBar({ active, onChange }: TabBarProps) {
 }
 
 const styles = StyleSheet.create({
-  bar: { backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, width: "100%" },
+  bar: { backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8, width: "100%" },
+  barTablet: { backgroundColor: colors.bg, borderTopWidth: 0, paddingHorizontal: 16, paddingTop: 8 },
   inner: { flexDirection: "row", width: "100%" },
-  innerTablet: { maxWidth: 560, alignSelf: "center" },
-  item: { flex: 1, alignItems: "center", gap: 4 },
-  label: { fontSize: 12 },
+  innerTablet: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 20,
+    padding: 7,
+    gap: 6,
+    shadowColor: "#173A2F",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.07,
+    shadowRadius: 9,
+    elevation: 3,
+  },
+  touchTarget: { flex: 1, alignItems: "center", justifyContent: "center" },
+  item: {
+    width: "100%",
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 14,
+    paddingHorizontal: 8,
+  },
+  labelTablet: { fontSize: 14 },
+  itemActive: { backgroundColor: colors.forestLight },
+  label: { fontSize: 12, letterSpacing: 0.1 },
 });

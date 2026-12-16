@@ -11,6 +11,7 @@ import { nativeSpeechAvailable } from "../modules/voice";
 import { getProgress, lessonsDone, type ProgressData } from "../modules/progress";
 import { SUBJECT_LIST, GRADES, chaptersFor, chapterCount, lessonCount, label, type SubjectId } from "../modules/curriculum";
 import Logo from "../components/Logo";
+import ProfileAvatar from "../components/ProfileAvatar";
 import { SUBJECT_LOOK } from "../components/subjectLook";
 import { colors, type } from "../theme";
 import { getActiveProfile, subscribeActiveChild, type ChildProfile } from "../modules/childProfiles";
@@ -23,9 +24,9 @@ interface Props {
   onSwitchChild?: () => void;
 }
 
-export default function HomeScreen({ onOpenTalk, onOpenSubject, onOpenSettings, onOpenHelp, onSwitchChild }: Props) {
+export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, onSwitchChild }: Props) {
   const { settings } = useSettings();
-  const { isTablet } = useResponsive();
+  const { isTablet, isLargeTablet } = useResponsive();
   const lang = settings.language;
   const tt = (k: TKey) => t(k, lang);
 
@@ -65,13 +66,14 @@ export default function HomeScreen({ onOpenTalk, onOpenSubject, onOpenSettings, 
             </Pressable>
           </View>
 
+          {/* Active child and prescription summary */}
+          {child && (
+            <View style={[styles.profileSummary, isLargeTablet && styles.profileSummaryWide]}>
           {/* Active Child & Switcher Bar */}
           {child && (
-            <View style={styles.childBar}>
+            <View style={[styles.childBar, isLargeTablet && styles.childBarWide]}>
               <View style={styles.childBarLeft}>
-                <View style={styles.childAvatarBadge}>
-                  <Text style={{ fontSize: 24 }}>{child.avatarIcon}</Text>
-                </View>
+                  <ProfileAvatar uri={child.photoUrl || child.faceEnrollment?.photoUri} size={44} />
                 <View>
                   <Text style={styles.childBarName}>{child.name}</Text>
                   <Text style={styles.childBarGrade}>
@@ -93,12 +95,12 @@ export default function HomeScreen({ onOpenTalk, onOpenSubject, onOpenSettings, 
           )}
 
           {/* Doctor Prescription Plan Card */}
-          {child?.prescription && (
-            <View style={styles.rxCard}>
+          {child.prescription && (
+            <View style={[styles.rxCard, isLargeTablet && styles.rxCardWide]}>
               <View style={styles.rxHeader}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
-                  <Ionicons name="medkit" size={18} color={colors.forest} />
-                  <Text style={styles.rxTitle}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                  <View style={styles.rxIcon}><Ionicons name="medkit" size={16} color={colors.forest} /></View>
+                  <Text style={styles.rxTitle} numberOfLines={1}>
                     {child.prescription.prescribedBy || "Doctor's Prescribed Plan"}
                   </Text>
                 </View>
@@ -106,29 +108,58 @@ export default function HomeScreen({ onOpenTalk, onOpenSubject, onOpenSettings, 
                   <Text style={styles.rxGoalBadgeText}>Target: {child.prescription.dailySentenceGoal}/day</Text>
                 </View>
               </View>
-              <Text style={styles.rxNotes}>{child.prescription.notes}</Text>
+              <Text style={styles.rxNotes} numberOfLines={isLargeTablet ? 2 : undefined}>{child.prescription.notes}</Text>
+            </View>
+          )}
             </View>
           )}
 
           {/* Hero */}
-          <View style={styles.hero}>
-            <View style={[styles.blob, { backgroundColor: colors.yellow, width: 110, height: 110, top: -42, right: -32 }]} />
-            <View style={[styles.blob, { backgroundColor: colors.pink, width: 46, height: 46, top: 56, right: 22 }]} />
-            <View style={[styles.blob, { backgroundColor: colors.blue, width: 26, height: 26, top: 22, right: 92 }]} />
-
+          <View style={[styles.hero, isLargeTablet && styles.heroWide]}>
             <Text style={styles.heroKicker}>{tt("hrKicker")}</Text>
             <Text style={styles.heroTitle}>{tt("hrTitle")}</Text>
             <Text style={styles.heroBody}>{tt("hrBody")}</Text>
 
             <View style={styles.heroActions}>
-              <Pressable onPress={() => onOpenTalk()} style={({ pressed }) => [styles.heroMain, pressed && { opacity: 0.9 }]}>
-                <Ionicons name="mic" size={20} color={colors.forest} />
-                <Text style={styles.heroMainText}>{tt("hmHeroBtn")}</Text>
-              </Pressable>
               <Pressable onPress={onOpenHelp} style={({ pressed }) => [styles.heroGhost, pressed && { opacity: 0.8 }]}>
                 <Text style={styles.heroGhostText}>{tt("hrHow")}</Text>
               </Pressable>
             </View>
+            {isLargeTablet && (
+              <View pointerEvents="none" style={styles.heroVisual}>
+                <View style={styles.heroVisualHalo} />
+                <View style={styles.previewCardBack} />
+                <View style={styles.previewCard}>
+                  <View style={styles.previewTop}>
+                    <View style={styles.previewBubble}>
+                      <Ionicons name="chatbubble-ellipses" size={15} color={colors.forest} />
+                    </View>
+                    <View style={{ flex: 1, gap: 5 }}>
+                      <View style={styles.previewLineLong} />
+                      <View style={styles.previewLineShort} />
+                    </View>
+                    <View style={styles.previewCheck}>
+                      <Ionicons name="checkmark" size={12} color="white" />
+                    </View>
+                  </View>
+                  <View style={styles.previewScene}>
+                    <View style={styles.previewSun} />
+                    <View style={styles.previewHill} />
+                    <Ionicons name="home" size={53} color={colors.forest} style={styles.previewHome} />
+                    <Ionicons name="leaf" size={27} color={colors.greenDeep} style={styles.previewLeaf} />
+                  </View>
+                  <View style={styles.previewFooter}>
+                    <View style={styles.previewDot} />
+                    <View style={[styles.previewDot, { opacity: 0.55 }]} />
+                    <View style={[styles.previewDot, { opacity: 0.3 }]} />
+                    <Ionicons name="volume-high-outline" size={15} color={colors.forest} style={{ marginLeft: "auto" }} />
+                  </View>
+                </View>
+                <View style={styles.previewFloatingIcon}>
+                  <Ionicons name="image-outline" size={20} color={colors.forest} />
+                </View>
+              </View>
+            )}
           </View>
 
           {needsVoiceSetup && (
@@ -148,15 +179,15 @@ export default function HomeScreen({ onOpenTalk, onOpenSubject, onOpenSettings, 
           <Text style={[type.eyebrow, styles.label]}>
             {tt("hmSubjects")} (Assigned: {child?.prescription.assignedSubjects.join(", ").toUpperCase()})
           </Text>
-          <View style={{ gap: 12 }}>
+          <View style={[styles.subjectGrid, isLargeTablet && styles.subjectGridWide]}>
             {SUBJECT_LIST.filter((s) => !child?.prescription?.assignedSubjects || child.prescription.assignedSubjects.includes(s.id)).map((s) => {
               const look = SUBJECT_LOOK[s.id];
               const total = lessonCount(s);
               const done = p ? GRADES.reduce((n, g) => n + chaptersFor(s, g).reduce((m, c) => m + lessonsDone(p, c.id), 0), 0) : 0;
               const chapters = chapterCount(s);
               return (
-                <Pressable key={s.id} onPress={() => onOpenSubject(s.id)} style={({ pressed }) => [styles.subject, { backgroundColor: look.bg }, pressed && { opacity: 0.9 }]}>
-                  <View style={styles.subjectIcon}>
+                <Pressable key={s.id} onPress={() => onOpenSubject(s.id)} style={({ pressed }) => [styles.subject, isLargeTablet && styles.subjectWide, pressed && { backgroundColor: colors.forestLight }]}>
+                  <View style={[styles.subjectIcon, isLargeTablet && styles.subjectIconWide, { backgroundColor: look.bg }]}>
                     <Ionicons name={look.icon} size={28} color={look.tint} />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -167,7 +198,12 @@ export default function HomeScreen({ onOpenTalk, onOpenSubject, onOpenSettings, 
                     </View>
                     <Text style={styles.subjectCount}>{tt("sbLessonsDone").replace("{n}", String(done)).replace("{m}", String(total))}</Text>
                   </View>
-                  <Ionicons name={isRTL(lang) ? "chevron-back" : "chevron-forward"} size={22} color={look.tint} />
+                  <Ionicons
+                    name={isRTL(lang) ? "chevron-back" : "chevron-forward"}
+                    size={22}
+                    color={look.tint}
+                    style={[isLargeTablet && styles.subjectChevronWide, isLargeTablet && isRTL(lang) && styles.subjectChevronWideRtl]}
+                  />
                 </Pressable>
               );
             })}
@@ -184,8 +220,8 @@ export default function HomeScreen({ onOpenTalk, onOpenSubject, onOpenSettings, 
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 32 },
-  bodyTablet: { maxWidth: 720, alignSelf: "center", width: "100%" },
+  body: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+  bodyTablet: { maxWidth: 1120, alignSelf: "center", width: "100%", paddingHorizontal: 28 },
   top: { flexDirection: "row", alignItems: "center", gap: 12 },
   greeting: { fontSize: 13.5, color: colors.textMid },
   brand: { fontSize: 21, fontWeight: "800", color: colors.textDark, letterSpacing: -0.3 },
@@ -199,24 +235,31 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  hero: { marginTop: 20, backgroundColor: colors.forest, borderRadius: 28, padding: 22, overflow: "hidden" },
-  blob: { position: "absolute", borderRadius: 999, opacity: 0.85 },
+  hero: { marginTop: 22, backgroundColor: colors.deep, borderRadius: 24, padding: 24, overflow: "hidden" },
+  heroWide: { minHeight: 238, justifyContent: "center", paddingRight: 350 },
   heroKicker: { color: "rgba(255,255,255,0.8)", fontSize: 12, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase" },
-  heroTitle: { marginTop: 10, color: "white", fontSize: 30, fontWeight: "800", letterSpacing: -0.5, lineHeight: 36, maxWidth: 210 },
+  heroTitle: { marginTop: 10, color: "white", fontSize: 29, fontWeight: "700", letterSpacing: -0.4, lineHeight: 36, maxWidth: 250 },
   heroBody: { marginTop: 12, color: "rgba(255,255,255,0.85)", fontSize: 14.5, lineHeight: 21, maxWidth: 420 },
   heroActions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 20 },
-  heroMain: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "white",
-    borderRadius: 999,
-    paddingVertical: 13,
-    paddingHorizontal: 20,
-  },
-  heroMainText: { color: colors.forest, fontSize: 15, fontWeight: "800" },
   heroGhost: { borderRadius: 999, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.5)", paddingVertical: 12, paddingHorizontal: 18, justifyContent: "center" },
   heroGhostText: { color: "white", fontSize: 14.5, fontWeight: "700" },
+  heroVisual: { position: "absolute", width: 290, right: 34, top: 18, bottom: 18, alignItems: "center", justifyContent: "center" },
+  heroVisualHalo: { position: "absolute", width: 218, height: 218, borderRadius: 109, backgroundColor: "rgba(255,255,255,0.08)", right: 14, top: -18 },
+  previewCardBack: { position: "absolute", width: 220, height: 156, borderRadius: 20, backgroundColor: "rgba(226,242,234,0.28)", transform: [{ rotate: "-8deg" }], right: 30, top: 30 },
+  previewCard: { width: 236, padding: 12, borderRadius: 19, backgroundColor: "#ffffff", transform: [{ rotate: "3deg" }], shadowColor: "#102b25", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.16, shadowRadius: 18, elevation: 5 },
+  previewTop: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 10 },
+  previewBubble: { width: 30, height: 30, borderRadius: 10, backgroundColor: colors.forestLight, alignItems: "center", justifyContent: "center" },
+  previewLineLong: { width: 86, height: 5, borderRadius: 3, backgroundColor: colors.cardMuted },
+  previewLineShort: { width: 58, height: 4, borderRadius: 3, backgroundColor: colors.cardMuted },
+  previewCheck: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.forest, alignItems: "center", justifyContent: "center" },
+  previewScene: { height: 82, borderRadius: 13, backgroundColor: "#e9f2ec", overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  previewSun: { position: "absolute", width: 28, height: 28, borderRadius: 14, backgroundColor: colors.yellow, top: 12, right: 22 },
+  previewHill: { position: "absolute", width: 210, height: 70, borderRadius: 80, backgroundColor: "#c8dfd1", bottom: -44, right: -16 },
+  previewHome: { marginTop: 13 },
+  previewLeaf: { position: "absolute", bottom: 15, left: 28 },
+  previewFooter: { flexDirection: "row", alignItems: "center", gap: 5, paddingTop: 10 },
+  previewDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.forest },
+  previewFloatingIcon: { position: "absolute", left: 7, bottom: 5, width: 42, height: 42, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: colors.yellow, borderWidth: 3, borderColor: colors.deep },
   notice: {
     marginTop: 14,
     flexDirection: "row",
@@ -232,17 +275,23 @@ const styles = StyleSheet.create({
   noticeTitle: { fontSize: 15, fontWeight: "700", color: colors.textDark },
   noticeBody: { fontSize: 13, color: colors.textMid, marginTop: 2, lineHeight: 18 },
   label: { marginTop: 26, marginBottom: 10, marginHorizontal: 4 },
-  subject: { flexDirection: "row", alignItems: "center", gap: 16, borderRadius: 24, padding: 18 },
-  subjectIcon: { width: 58, height: 58, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.75)", alignItems: "center", justifyContent: "center" },
-  subjectTitle: { fontSize: 19, fontWeight: "800", color: colors.textDark },
+  subjectGrid: { gap: 12 },
+  subjectGridWide: { flexDirection: "row", flexWrap: "wrap" },
+  subject: { flexDirection: "row", alignItems: "center", gap: 15, borderRadius: 20, padding: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, width: "100%" },
+  subjectWide: { width: "31.8%", minHeight: 198, padding: 20, flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start", gap: 13, position: "relative", shadowColor: "#173a2f", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.045, shadowRadius: 12, elevation: 1 },
+  subjectIcon: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  subjectIconWide: { width: 48, height: 48, borderRadius: 15 },
+  subjectChevronWide: { position: "absolute", top: 30, right: 22 },
+  subjectChevronWideRtl: { right: undefined, left: 22 },
+  subjectTitle: { fontSize: 18, fontWeight: "700", color: colors.textDark },
   subjectSub: { fontSize: 13, color: colors.textMid, marginTop: 2 },
-  track: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.7)", marginTop: 10, overflow: "hidden" },
+  track: { height: 5, borderRadius: 3, backgroundColor: colors.cardMuted, marginTop: 10, overflow: "hidden" },
   fill: { height: "100%", borderRadius: 3 },
   subjectCount: { fontSize: 11.5, color: colors.textMid, marginTop: 5, fontWeight: "600" },
   localRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 22 },
   localText: { fontSize: 12.5, color: colors.textLight },
   childBar: {
-    marginTop: 14,
+    marginTop: 0,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -252,19 +301,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  profileSummary: { gap: 10, marginTop: 14 },
+  profileSummaryWide: { flexDirection: "row", alignItems: "stretch", gap: 14 },
+  childBarWide: { width: "43%", padding: 16, borderRadius: 22 },
   childBarLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     flex: 1,
-  },
-  childAvatarBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#e8f5e9",
-    alignItems: "center",
-    justifyContent: "center",
   },
   childBarName: {
     fontSize: 15.5,
@@ -280,12 +324,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#f0fdf4",
+    backgroundColor: colors.forestLight,
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#bbf7d0",
+    borderColor: colors.border,
   },
   switchBtnText: {
     fontSize: 13,
@@ -293,14 +337,16 @@ const styles = StyleSheet.create({
     color: colors.forest,
   },
   rxCard: {
-    marginTop: 10,
-    backgroundColor: "#fbfefc",
+    marginTop: 0,
+    backgroundColor: colors.card,
     borderRadius: 18,
     padding: 14,
-    borderWidth: 1.5,
-    borderColor: "#c3e6cb",
+    borderWidth: 1,
+    borderColor: colors.border,
     gap: 6,
   },
+  rxCardWide: { flex: 1, justifyContent: "center", paddingHorizontal: 18, borderRadius: 22, backgroundColor: colors.forestLight, borderColor: colors.forestLight },
+  rxIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" },
   rxHeader: {
     flexDirection: "row",
     alignItems: "center",

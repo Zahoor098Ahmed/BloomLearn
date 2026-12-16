@@ -26,7 +26,7 @@ export function useResponsive(): ResponsiveInfo {
   const isLargeTablet = width >= 900;
   const isLandscape = width > height;
 
-  const containerMaxWidth = isLargeTablet ? 980 : isTablet ? 760 : "100%";
+  const containerMaxWidth = isLargeTablet ? 1160 : isTablet ? 760 : "100%";
   const contentPadding = isSmallPhone ? 12 : isTablet ? 24 : 18;
   const scaleFactor = isSmallPhone ? 0.9 : isLargeTablet ? 1.15 : isTablet ? 1.05 : 1.0;
 

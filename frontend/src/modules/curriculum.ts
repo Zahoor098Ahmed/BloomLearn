@@ -418,6 +418,15 @@ const SCIENCE: Subject = {
 
 export const SUBJECT_LIST: Subject[] = [ENGLISH, MATH, SCIENCE];
 
+// every lesson gets a stable id: its own, or its chapter and place ("sc1-plants-016"),
+// so per-lesson things like a video clip can be keyed by it
+for (const subject of SUBJECT_LIST)
+  for (const grade of GRADES)
+    for (const chapter of subject.grades[grade] ?? [])
+      chapter.lessons.forEach((l, i) => {
+        if (!l.id) l.id = `${chapter.id}-${String(i + 1).padStart(3, "0")}`;
+      });
+
 export function subjectById(id: SubjectId): Subject {
   return SUBJECT_LIST.find((s) => s.id === id) ?? ENGLISH;
 }

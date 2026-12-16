@@ -11,9 +11,17 @@ import { colors } from "../theme";
  * refuse to start a clip with sound on their own, so then it starts muted with
  * a big "Tap for sound" button. The clip's own voice reads the sentence.
  */
-export default function LessonVideo({ source }: { source: number }) {
+export default function LessonVideo({
+  source,
+  onTime,
+}: {
+  source: number;
+  /** where the clip is, in seconds, a few times a second (to follow the sentence being read) */
+  onTime?: (seconds: number, duration: number) => void;
+}) {
   const player = useVideoPlayer(source, (p) => {
     p.loop = true;
+    p.timeUpdateEventInterval = 0.25;
   });
   const [needsTap, setNeedsTap] = useState(false);
   const started = useRef(false);
@@ -35,6 +43,9 @@ export default function LessonVideo({ source }: { source: number }) {
 
   useEventListener(player, "statusChange", ({ status }) => {
     if (status === "readyToPlay") start();
+  });
+  useEventListener(player, "timeUpdate", ({ currentTime }) => {
+    if (onTime) onTime(currentTime, player.duration);
   });
   // already loaded (a clip shown before): start straight away
   useEffect(() => {

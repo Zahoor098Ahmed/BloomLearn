@@ -3,7 +3,7 @@ import { View, ActivityIndicator, BackHandler, Keyboard, Platform } from "react-
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { SettingsProvider, useSettings } from "./src/context/SettingsContext";
-import { loadPasscode, hasPasscode } from "./src/modules/passcode";
+import { loadPasscode } from "./src/modules/passcode";
 import { t } from "./src/modules/i18n";
 import { colors } from "./src/theme";
 import TabBar, { type Tab } from "./src/components/TabBar";
@@ -152,9 +152,9 @@ function AppInner() {
         )}
         {screen === "subject" && <SubjectScreen subjectId={subjectId} onBack={back} onOpenChapter={openChapter} />}
         {screen === "progress" && <ProgressScreen onOpenSubject={openSubject} onOpenChapter={openChapter} />}
-        {/* Parent lock: Settings asks for the passcode when one is set. */}
+        {/* Parent lock: create a PIN on first entry, then require it for Settings. */}
         {screen === "settings" &&
-          (hasPasscode() && !parentUnlocked ? (
+          (!parentUnlocked ? (
             <PinGate title={t("stTitle", settings.language)} onCancel={back} onUnlock={() => setParentUnlocked(true)}>
               {settingsBody}
             </PinGate>

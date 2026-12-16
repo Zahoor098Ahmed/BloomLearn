@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, type ReactNode } from "react";
 import {
   View,
   Text,
@@ -30,6 +30,8 @@ import {
 } from "../modules/faceEngine";
 import { useSettings } from "../context/SettingsContext";
 import { speak } from "../modules/tts";
+import { useResponsive } from "../modules/responsive";
+import ProfileAvatar from "./ProfileAvatar";
 
 interface Props {
   visible: boolean;
@@ -40,8 +42,6 @@ interface Props {
   onSaved: (saved: ChildProfile) => void;
   onDelete?: (deletedId: string) => void;
 }
-
-const AVATARS = ["🦁", "🌸", "🚀", "🎨", "🤖", "⭐", "🐬", "🐼", "🦊", "👑"];
 
 const POPULAR_CHAPTERS: { id: string; label: string; subject: SubjectId }[] = [
   { id: "math-count-5", label: "Math: Counting to 5", subject: "math" },
@@ -63,6 +63,7 @@ export default function ChildEnrollmentModal({
   onDelete,
 }: Props) {
   const { settings } = useSettings();
+  const { isLargeTablet } = useResponsive();
   const isEditing = !!initialProfile;
 
   // Wizard Step: "form" (Name, Age, Doctor details - NO CAMERA) -> "camera" (Single photo snap & conflict check)
@@ -70,7 +71,6 @@ export default function ChildEnrollmentModal({
 
   const [name, setName] = useState(initialProfile?.name ?? "");
   const [age, setAge] = useState(String(initialProfile?.age ?? 6));
-  const [avatarIcon, setAvatarIcon] = useState(initialProfile?.avatarIcon ?? "🦁");
 
   // Doctor prescription fields
   const [doctorName, setDoctorName] = useState(
@@ -111,7 +111,6 @@ export default function ChildEnrollmentModal({
       if (initialProfile) {
         setName(initialProfile.name || "");
         setAge(String(initialProfile.age || 6));
-        setAvatarIcon(initialProfile.avatarIcon || "🦁");
         setDoctorName(initialProfile.prescription?.prescribedBy || "");
         setDoctorNotes(initialProfile.prescription?.notes || "");
         setAssignedSubjects(initialProfile.prescription?.assignedSubjects || ["english", "math"]);
@@ -126,7 +125,6 @@ export default function ChildEnrollmentModal({
       } else {
         setName("");
         setAge("6");
-        setAvatarIcon("🦁");
         setDoctorName("");
         setDoctorNotes("");
         setAssignedSubjects(["english", "math"]);
@@ -326,7 +324,7 @@ export default function ChildEnrollmentModal({
       id: initialProfile?.id ?? `child_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name: cleanName,
       age: Math.max(2, Number(age) || 5),
-      avatarIcon,
+      avatarIcon: "person",
       photoUrl: lastPhoto,
       embedding: mergedEmbedding,
       biometricVersion: 2,
@@ -348,185 +346,164 @@ export default function ChildEnrollmentModal({
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={styles.sheetContainer} edges={["top", "bottom"]}>
-        {/* Modal Top Header */}
-        <View style={styles.header}>
+        {/* Top bar: close / back · title · next / save */}
+        <View style={[styles.header, isLargeTablet && styles.headerWide]}>
           {step === "camera" ? (
-            <Pressable onPress={() => setStep("form")} style={styles.backBtn} hitSlop={10}>
-              <Ionicons name="arrow-back" size={22} color={colors.textDark} />
-              <Text style={styles.backBtnText}>Details</Text>
+            <Pressable onPress={() => setStep("form")} style={styles.iconBtn} hitSlop={10} accessibilityLabel="Back to details">
+              <Ionicons name="arrow-back" size={20} color={colors.textDark} />
             </Pressable>
           ) : (
-            <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={10}>
-              <Ionicons name="close" size={24} color={colors.textDark} />
+            <Pressable onPress={onClose} style={styles.iconBtn} hitSlop={10} accessibilityLabel="Close">
+              <Ionicons name="close" size={20} color={colors.textDark} />
             </Pressable>
           )}
 
-          <Text style={styles.headerTitle}>
-            {step === "form"
-              ? isEditing
-                ? "Edit Child Details"
-                : "Step 1: Child Details"
-              : "Step 2: Face Photo"}
-          </Text>
+          <View style={{ flex: 1, alignItems: "center" }}>
+            <Text style={styles.headerTitle}>{isEditing ? "Edit child" : "Add a child"}</Text>
+            <Text style={styles.headerSub}>
+              {step === "form" ? "Step 1 of 2 · Child details" : "Step 2 of 2 · Face photo"}
+            </Text>
+          </View>
 
-          {step === "camera" && samples.length > 0 ? (
-            <Pressable onPress={handleSave} style={styles.saveBtn} hitSlop={8}>
-              <Text style={styles.saveBtnText}>Save</Text>
-            </Pressable>
-          ) : step === "form" && isEditing && samples.length > 0 ? (
-            <Pressable onPress={handleSave} style={styles.saveBtn} hitSlop={8}>
-              <Text style={styles.saveBtnText}>Save</Text>
+          {(step === "camera" && samples.length > 0) || (step === "form" && isEditing && samples.length > 0) ? (
+            <Pressable onPress={handleSave} style={styles.headerPill} hitSlop={8}>
+              <Ionicons name="checkmark" size={16} color="white" />
+              <Text style={styles.headerPillText}>Save</Text>
             </Pressable>
           ) : step === "form" ? (
-            <Pressable onPress={handleProceedToCamera} style={styles.nextPillBtn} hitSlop={8}>
-              <Text style={styles.nextPillText}>Next ➔</Text>
+            <Pressable onPress={handleProceedToCamera} style={styles.headerPill} hitSlop={8}>
+              <Text style={styles.headerPillText}>Next</Text>
+              <Ionicons name="arrow-forward" size={16} color="white" />
             </Pressable>
           ) : (
-            <View style={{ width: 44 }} />
+            <View style={{ width: 40 }} />
           )}
         </View>
 
-        {/* Wizard Stepper Tabs */}
-        <View style={styles.wizardStepper}>
-          <Pressable
-            onPress={() => setStep("form")}
-            style={[styles.stepTab, step === "form" && styles.stepTabActive]}
-          >
-            <View style={[styles.stepBadge, step === "form" ? styles.stepBadgeActive : styles.stepBadgeDone]}>
-              <Text style={styles.stepBadgeText}>1</Text>
+        {/* Stepper: two numbered steps joined by a progress line */}
+        <View style={[styles.stepper, isLargeTablet && styles.stepperWide]}>
+          <Pressable onPress={() => setStep("form")} style={styles.stepItem}>
+            <View style={[styles.stepDot, styles.stepDotOn]}>
+              {step === "camera" ? (
+                <Ionicons name="checkmark" size={15} color="white" />
+              ) : (
+                <Text style={styles.stepDotText}>1</Text>
+              )}
             </View>
-            <Text style={[styles.stepTabText, step === "form" && styles.stepTabTextActive]}>
-              Child Details
-            </Text>
+            <Text style={[styles.stepLabel, styles.stepLabelOn]}>Child details</Text>
           </Pressable>
 
-          <Ionicons name="chevron-forward" size={16} color={colors.textLight} />
+          <View style={styles.stepLine}>
+            <View style={[styles.stepLineFill, step === "camera" && { width: "100%" }]} />
+          </View>
 
           <Pressable
-            onPress={() => {
-              if (!name.trim()) {
-                handleProceedToCamera();
-              } else {
-                setStep("camera");
-              }
-            }}
-            style={[styles.stepTab, step === "camera" && styles.stepTabActive]}
+            onPress={() => (name.trim() ? setStep("camera") : handleProceedToCamera())}
+            style={styles.stepItem}
           >
-            <View
-              style={[
-                styles.stepBadge,
-                step === "camera"
-                  ? styles.stepBadgeActive
-                  : samples.length > 0
-                  ? styles.stepBadgeDone
-                  : styles.stepBadgeInactive,
-              ]}
-            >
-              <Text style={styles.stepBadgeText}>2</Text>
+            <View style={[styles.stepDot, (step === "camera" || samples.length > 0) && styles.stepDotOn]}>
+              {step !== "camera" && samples.length > 0 ? (
+                <Ionicons name="checkmark" size={15} color="white" />
+              ) : (
+                <Text style={[styles.stepDotText, step !== "camera" && samples.length === 0 && { color: colors.textMid }]}>
+                  2
+                </Text>
+              )}
             </View>
-            <Text style={[styles.stepTabText, step === "camera" && styles.stepTabTextActive]}>
-              Face Photo
-            </Text>
+            <Text style={[styles.stepLabel, step === "camera" && styles.stepLabelOn]}>Face photo</Text>
           </Pressable>
         </View>
 
         {/* STEP 1: FORM ONLY (NO CAMERA / NO IMAGE OPTION HERE) */}
         {step === "form" ? (
-          <ScrollView
-            contentContainerStyle={styles.scrollBody}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            {/* Child Identity Card */}
-            <View style={styles.card}>
-              <View style={styles.cardTitleRow}>
-                <View style={styles.stepNum}>
-                  <Ionicons name="person" size={14} color="white" />
+          <>
+          <FormLayout wide={isLargeTablet}>
+          <FormColumn wide={isLargeTablet}>
+            {/* Child profile: a live preview, then avatar, name, age and daily goal */}
+            <View style={[styles.card, isLargeTablet && styles.profileCardWide]}>
+              <View style={styles.hero}>
+                <ProfileAvatar uri={lastPhoto} size={72} backgroundColor={colors.card} borderColor={colors.forest} borderWidth={3} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.heroName} numberOfLines={1}>
+                    {name.trim() || "New child"}
+                  </Text>
+                  <Text style={styles.heroMeta}>
+                    {`Age ${Math.max(2, Number(age) || 6)} · ${Math.max(1, Number(dailyGoal) || 5)} sentences a day`}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.photoNotice}>
+                <View style={styles.photoNoticeIcon}>
+                  <Ionicons name={lastPhoto ? "checkmark" : "camera-outline"} size={19} color={colors.forest} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardHeader}>Child Information</Text>
-                  <Text style={styles.cardSub}>Enter child profile name, avatar and age.</Text>
+                  <Text style={styles.photoNoticeTitle}>{lastPhoto ? "Real profile photo ready" : "Use your child's real photo"}</Text>
+                  <Text style={styles.photoNoticeBody}>
+                    {lastPhoto ? "This photo will identify the profile." : "Take the photo in step 2. It will be used as the child's profile image."}
+                  </Text>
                 </View>
               </View>
 
-              <View style={styles.avatarRow}>
-                {AVATARS.map((av) => (
-                  <Pressable
-                    key={av}
-                    onPress={() => setAvatarIcon(av)}
-                    style={[styles.avatarChoice, avatarIcon === av && styles.avatarSelected]}
-                  >
-                    <Text style={{ fontSize: 24 }}>{av}</Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Child Name *</Text>
+              <Text style={styles.fieldLabel}>
+                Child's name <Text style={{ color: colors.danger }}>*</Text>
+              </Text>
+              <View style={styles.inputWrap}>
+                <Ionicons name="person-outline" size={18} color={colors.textLight} />
                 <TextInput
                   value={name}
                   onChangeText={setName}
                   placeholder="e.g. Sara or Ahmed"
                   placeholderTextColor={colors.textLight}
-                  style={styles.textInput}
+                  style={styles.inputField}
                 />
               </View>
 
               <View style={styles.inputRow}>
-                <View style={[styles.inputGroup, { flex: 1 }]}>
-                  <Text style={styles.inputLabel}>Age</Text>
-                  <TextInput
-                    value={age}
-                    onChangeText={setAge}
-                    keyboardType="number-pad"
-                    placeholder="6"
-                    placeholderTextColor={colors.textLight}
-                    style={styles.textInput}
-                  />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.fieldLabel}>Age</Text>
+                  <Stepper value={age} onChange={setAge} min={2} max={14} unit="years" />
                 </View>
-                <View style={[styles.inputGroup, { flex: 1 }]}>
-                  <Text style={styles.inputLabel}>Daily Target Sentences</Text>
-                  <TextInput
-                    value={dailyGoal}
-                    onChangeText={setDailyGoal}
-                    keyboardType="number-pad"
-                    placeholder="5"
-                    placeholderTextColor={colors.textLight}
-                    style={styles.textInput}
-                  />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.fieldLabel}>Daily goal</Text>
+                  <Stepper value={dailyGoal} onChange={setDailyGoal} min={1} max={30} unit="sentences" />
                 </View>
               </View>
             </View>
+          </FormColumn>
 
-            {/* Doctor Prescription & Assigned Content */}
-            <View style={[styles.card, { borderColor: "#c3e6cb", backgroundColor: "#fbfefc" }]}>
-              <View style={styles.cardTitleRow}>
-                <View style={[styles.stepNum, { backgroundColor: colors.forest }]}>
-                  <Ionicons name="medkit" size={14} color="white" />
+          <FormColumn wide={isLargeTablet}>
+            {/* Doctor / therapist plan */}
+            <View style={[styles.card, isLargeTablet && styles.planCardWide]}>
+              <View style={styles.sectionHead}>
+                <View style={styles.sectionIcon}>
+                  <Ionicons name="medkit" size={18} color={colors.forest} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={[styles.cardHeader, { color: colors.forest }]}>
-                    Doctor / Therapist Prescription
-                  </Text>
-                  <Text style={styles.cardSub}>
-                    Assigned subjects and clinical guidance. Sibling will not see this content.
-                  </Text>
+                  <Text style={styles.sectionTitle}>Doctor / therapist plan</Text>
+                  <Text style={styles.sectionSub}>What this child learns, and the specialist's guidance.</Text>
                 </View>
               </View>
+              <View style={styles.privacyPill}>
+                <Ionicons name="lock-closed" size={12} color={colors.forestDark} />
+                <Text style={styles.privacyPillText}>Private to this child · siblings don't see it</Text>
+              </View>
 
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Doctor / Specialist Name</Text>
+              <Text style={styles.fieldLabel}>Doctor / specialist name</Text>
+              <View style={styles.inputWrap}>
+                <Ionicons name="medical-outline" size={18} color={colors.textLight} />
                 <TextInput
                   value={doctorName}
                   onChangeText={setDoctorName}
                   placeholder="e.g. Dr. Fatima (Speech & Cognitive Therapy)"
                   placeholderTextColor={colors.textLight}
-                  style={styles.textInput}
+                  style={styles.inputField}
                 />
               </View>
 
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>Doctor's Clinical Notes / Guidance</Text>
+              <Text style={styles.fieldLabel}>Clinical notes / guidance</Text>
+              <View style={[styles.inputWrap, { alignItems: "flex-start", paddingVertical: 10 }]}>
+                <Ionicons name="document-text-outline" size={18} color={colors.textLight} style={{ marginTop: 2 }} />
                 <TextInput
                   value={doctorNotes}
                   onChangeText={setDoctorNotes}
@@ -534,94 +511,90 @@ export default function ChildEnrollmentModal({
                   numberOfLines={3}
                   placeholder="e.g. Focus on counting and visual objects for sensory development."
                   placeholderTextColor={colors.textLight}
-                  style={[styles.textInput, { height: 72, textAlignVertical: "top" }]}
+                  style={[styles.inputField, { minHeight: 64, textAlignVertical: "top", paddingVertical: 0 }]}
                 />
               </View>
 
-              {/* Assigned Subjects */}
-              <Text style={[styles.inputLabel, { marginTop: 14 }]}>Assigned Subjects (Doctor Plan)</Text>
+              <Text style={styles.fieldLabel}>Subjects</Text>
               <View style={styles.subjectRow}>
                 {SUBJECT_LIST.map((s) => {
                   const checked = assignedSubjects.includes(s.id);
+                  const icon = s.id === "english" ? "book" : s.id === "math" ? "calculator" : "flask";
                   return (
                     <Pressable
                       key={s.id}
                       onPress={() => toggleSubject(s.id)}
-                      style={[styles.subjectChip, checked && styles.subjectChipActive]}
+                      style={[styles.subjectCard, checked && styles.subjectCardOn]}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked }}
                     >
+                      <View style={[styles.subjectIcon, checked && styles.subjectIconOn]}>
+                        <Ionicons name={icon} size={20} color={checked ? "white" : colors.forest} />
+                      </View>
+                      <Text style={[styles.subjectName, checked && { color: colors.forestDark }]}>{s.title.en}</Text>
                       <Ionicons
                         name={checked ? "checkmark-circle" : "ellipse-outline"}
                         size={18}
-                        color={checked ? "white" : colors.textMid}
+                        color={checked ? colors.forest : colors.textLight}
+                        style={styles.subjectCheck}
                       />
-                      <Text style={[styles.subjectChipText, checked && { color: "white", fontWeight: "800" }]}>
-                        {s.id.toUpperCase()}
-                      </Text>
                     </Pressable>
                   );
                 })}
               </View>
 
-              {/* Assigned Grade */}
-              <Text style={[styles.inputLabel, { marginTop: 14 }]}>Assigned Grade</Text>
-              <View style={styles.gradeRow}>
-                {([1, 2, 3, 4, 5] as Grade[]).map((g) => (
-                  <Pressable
-                    key={g}
-                    onPress={() => setAssignedGrade(g)}
-                    style={[styles.gradeBtn, assignedGrade === g && styles.gradeBtnActive]}
-                  >
-                    <Text style={[styles.gradeBtnText, assignedGrade === g && { color: "white" }]}>
-                      Grade {g}
-                    </Text>
-                  </Pressable>
-                ))}
+              <Text style={styles.fieldLabel}>Grade</Text>
+              <View style={styles.segment}>
+                {([1, 2, 3, 4, 5] as Grade[]).map((g) => {
+                  const on = assignedGrade === g;
+                  return (
+                    <Pressable key={g} onPress={() => setAssignedGrade(g)} style={[styles.segmentItem, on && styles.segmentItemOn]}>
+                      <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{`Grade ${g}`}</Text>
+                    </Pressable>
+                  );
+                })}
               </View>
 
-              {/* Focus Chapters */}
-              <Text style={[styles.inputLabel, { marginTop: 14 }]}>
-                Focus Chapters (Highlighted with ★ Doctor Badge)
-              </Text>
-              <View style={{ gap: 8, marginTop: 4 }}>
+              <Text style={styles.fieldLabel}>Focus chapters</Text>
+              <Text style={styles.fieldHint}>Marked with a ★ for the child.</Text>
+              <View style={styles.chapterWrap}>
                 {POPULAR_CHAPTERS.filter((c) => assignedSubjects.includes(c.subject)).map((c) => {
                   const on = focusChapters.includes(c.id);
                   return (
-                    <Pressable
-                      key={c.id}
-                      onPress={() => toggleChapter(c.id)}
-                      style={[styles.chapterPick, on && styles.chapterPickOn]}
-                    >
-                      <Ionicons
-                        name={on ? "star" : "star-outline"}
-                        size={18}
-                        color={on ? colors.yellowDeep : colors.textLight}
-                      />
-                      <Text style={[styles.chapterPickText, on && { fontWeight: "700", color: colors.textDark }]}>
-                        {c.label}
-                      </Text>
+                    <Pressable key={c.id} onPress={() => toggleChapter(c.id)} style={[styles.chapterChip, on && styles.chapterChipOn]}>
+                      <Ionicons name={on ? "star" : "star-outline"} size={14} color={on ? colors.yellowDeep : colors.textLight} />
+                      <Text style={[styles.chapterChipText, on && { color: colors.textDark, fontWeight: "700" }]}>{c.label}</Text>
                     </Pressable>
                   );
                 })}
               </View>
             </View>
 
-            {/* Next: Step 2 Button */}
-            <Pressable onPress={handleProceedToCamera} style={styles.bottomNextBtn}>
-              <Text style={styles.bottomNextText}>Next: Take Child's Photo</Text>
-              <Ionicons name="arrow-forward" size={20} color="white" />
-            </Pressable>
-
             {isEditing && (
               <Pressable onPress={handleDelete} style={styles.bottomDeleteBtn}>
                 <Ionicons name="trash-outline" size={18} color="#dc2626" />
-                <Text style={styles.bottomDeleteText}>Delete This Child Profile</Text>
+                <Text style={styles.bottomDeleteText}>Delete this child profile</Text>
               </Pressable>
             )}
-          </ScrollView>
+          </FormColumn>
+          </FormLayout>
+          {/* stays in view while the form scrolls */}
+          <View style={[styles.footer, isLargeTablet && styles.footerWide]}>
+            <Pressable
+              onPress={isEditing && samples.length > 0 ? handleSave : handleProceedToCamera}
+              style={({ pressed }) => [styles.footerBtn, isLargeTablet && styles.footerBtnWide, pressed && { opacity: 0.9 }]}
+            >
+              <Text style={styles.footerBtnText}>
+                {isEditing && samples.length > 0 ? "Save changes" : "Next: take a face photo"}
+              </Text>
+              <Ionicons name={isEditing && samples.length > 0 ? "checkmark" : "arrow-forward"} size={20} color="white" />
+            </Pressable>
+          </View>
+          </>
         ) : (
           /* STEP 2: CAMERA STEP (1 SINGLE PHOTO SNAP + CONFLICT CHECK) */
           <ScrollView
-            contentContainerStyle={styles.scrollBody}
+            contentContainerStyle={[styles.scrollBody, isLargeTablet && styles.cameraBodyWide]}
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.card}>
@@ -730,6 +703,84 @@ export default function ChildEnrollmentModal({
   );
 }
 
+/** A number with − and + buttons (age, daily goal): easier than typing on a phone. */
+function FormLayout({ wide, children }: { wide: boolean; children: ReactNode }) {
+  if (wide) return <View style={styles.formColumnsWide}>{children}</View>;
+  return (
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={styles.scrollBody}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+function FormColumn({ wide, children }: { wide: boolean; children: ReactNode }) {
+  if (!wide) return <View style={styles.formColumnMobile}>{children}</View>;
+  return (
+    <ScrollView
+      style={styles.formColumnWide}
+      contentContainerStyle={styles.formColumnContent}
+      showsVerticalScrollIndicator
+      nestedScrollEnabled
+      keyboardShouldPersistTaps="handled"
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+function Stepper({
+  value,
+  onChange,
+  min,
+  max,
+  unit,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  min: number;
+  max: number;
+  unit: string;
+}) {
+  const n = Math.min(max, Math.max(min, Number(value) || min));
+  return (
+    <View style={styles.stepperBox}>
+      <Pressable
+        onPress={() => onChange(String(Math.max(min, n - 1)))}
+        disabled={n <= min}
+        style={[styles.stepperBtn, n <= min && { opacity: 0.35 }]}
+        accessibilityLabel={`Less ${unit}`}
+      >
+        <Ionicons name="remove" size={18} color={colors.forestDark} />
+      </Pressable>
+      <View style={{ alignItems: "center", flex: 1 }}>
+        <Text style={styles.stepperValue}>{n}</Text>
+        <Text style={styles.stepperUnit}>{unit}</Text>
+      </View>
+      <Pressable
+        onPress={() => onChange(String(Math.min(max, n + 1)))}
+        disabled={n >= max}
+        style={[styles.stepperBtn, n >= max && { opacity: 0.35 }]}
+        accessibilityLabel={`More ${unit}`}
+      >
+        <Ionicons name="add" size={18} color={colors.forestDark} />
+      </Pressable>
+    </View>
+  );
+}
+
+const shadow = {
+  shadowColor: "#1f4437",
+  shadowOpacity: 0.07,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
+};
+
 const styles = StyleSheet.create({
   sheetContainer: {
     flex: 1,
@@ -738,16 +789,216 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 12,
     paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.bg,
+    paddingTop: 12,
+    paddingBottom: 6,
     maxWidth: 600,
     width: "100%",
     alignSelf: "center",
   },
+  headerWide: { maxWidth: 1120, paddingHorizontal: 28, paddingTop: 18, paddingBottom: 10 },
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerSub: { fontSize: 12, color: colors.textMid, marginTop: 2, fontWeight: "600" },
+  headerPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.forest,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+  },
+  headerPillText: { color: "white", fontWeight: "800", fontSize: 14 },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 28,
+    paddingTop: 10,
+    paddingBottom: 14,
+    maxWidth: 600,
+    width: "100%",
+    alignSelf: "center",
+  },
+  stepperWide: { maxWidth: 900, paddingTop: 12, paddingBottom: 18 },
+  stepItem: { alignItems: "center", gap: 6, minWidth: 84 },
+  stepDot: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.cardMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepDotOn: { backgroundColor: colors.forest, borderColor: colors.forest },
+  stepDotText: { color: "white", fontSize: 13, fontWeight: "800" },
+  stepLabel: { fontSize: 12, fontWeight: "700", color: colors.textLight },
+  stepLabelOn: { color: colors.forestDark },
+  stepLine: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 20, overflow: "hidden" },
+  stepLineFill: { width: "50%", height: "100%", backgroundColor: colors.forest },
+  hero: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 14,
+    marginBottom: 4,
+    borderRadius: 18,
+    backgroundColor: colors.forestLight,
+  },
+  heroName: { fontSize: 20, fontWeight: "800", color: colors.forestDark },
+  heroMeta: { fontSize: 13, color: colors.textMid, marginTop: 3, fontWeight: "600" },
+  photoNotice: { flexDirection: "row", alignItems: "center", gap: 11, padding: 12, marginTop: 8, marginBottom: 2, borderRadius: 16, backgroundColor: colors.forestLight },
+  photoNoticeIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" },
+  photoNoticeTitle: { fontSize: 13.5, fontWeight: "700", color: colors.forestDark },
+  photoNoticeBody: { fontSize: 12, lineHeight: 17, color: colors.textMid, marginTop: 2 },
+  fieldLabel: { fontSize: 13, fontWeight: "800", color: colors.textDark, marginTop: 16, marginBottom: 8 },
+  fieldHint: { fontSize: 12, color: colors.textMid, marginTop: -4, marginBottom: 8 },
+  inputWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: colors.bg,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 14,
+    minHeight: 50,
+  },
+  inputField: { flex: 1, fontSize: 15, color: colors.textDark, paddingVertical: 12 },
+  stepperBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.bg,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 5,
+    minHeight: 54,
+  },
+  stepperBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepperValue: { fontSize: 18, fontWeight: "800", color: colors.textDark },
+  stepperUnit: { fontSize: 11, color: colors.textMid, fontWeight: "600" },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  sectionIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: colors.forestLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sectionTitle: { fontSize: 17, fontWeight: "800", color: colors.textDark },
+  sectionSub: { fontSize: 12.5, color: colors.textMid, marginTop: 2, lineHeight: 17 },
+  privacyPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    marginTop: 12,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    backgroundColor: colors.forestLight,
+  },
+  privacyPillText: { fontSize: 11.5, fontWeight: "700", color: colors.forestDark },
+  subjectCard: {
+    flex: 1,
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 16,
+    backgroundColor: colors.bg,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+  },
+  subjectCardOn: { backgroundColor: colors.forestLight, borderColor: colors.forest },
+  subjectIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  subjectIconOn: { backgroundColor: colors.forest },
+  subjectName: { fontSize: 13.5, fontWeight: "800", color: colors.textMid },
+  subjectCheck: { position: "absolute", top: 8, right: 8 },
+  segment: {
+    flexDirection: "row",
+    backgroundColor: colors.bg,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 4,
+    gap: 4,
+  },
+  segmentItem: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 10 },
+  segmentItemOn: { backgroundColor: colors.forest },
+  segmentText: { fontSize: 12.5, fontWeight: "700", color: colors.textMid },
+  segmentTextOn: { color: "white", fontWeight: "800" },
+  chapterWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chapterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 18,
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chapterChipOn: { backgroundColor: colors.yellow, borderColor: colors.yellowDeep },
+  chapterChipText: { fontSize: 12.5, color: colors.textMid, fontWeight: "600" },
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.bg,
+    shadowColor: "#173a2f",
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.045,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  footerWide: { paddingHorizontal: 28, paddingTop: 12, paddingBottom: 18, alignItems: "center" },
+  footerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    backgroundColor: colors.forest,
+    paddingVertical: 16,
+    borderRadius: 18,
+    maxWidth: 568,
+    width: "100%",
+    alignSelf: "center",
+  },
+  footerBtnText: { color: "white", fontSize: 16, fontWeight: "800" },
+  footerBtnWide: { maxWidth: 720 },
   closeBtn: {
     padding: 6,
   },
@@ -763,7 +1014,7 @@ const styles = StyleSheet.create({
     color: colors.textDark,
   },
   headerTitle: {
-    fontSize: 16.5,
+    fontSize: 18,
     fontWeight: "800",
     color: colors.textDark,
   },
@@ -845,18 +1096,26 @@ const styles = StyleSheet.create({
   },
   scrollBody: {
     padding: 16,
-    paddingBottom: 44,
+    paddingBottom: 112,
     gap: 16,
     maxWidth: 600,
     width: "100%",
     alignSelf: "center",
   },
+  formColumnsWide: { flex: 1, flexDirection: "row", alignItems: "stretch", gap: 16, maxWidth: 1120, width: "100%", alignSelf: "center", paddingHorizontal: 28, paddingTop: 16, paddingBottom: 14, minHeight: 0 },
+  formColumnMobile: { width: "100%" },
+  formColumnWide: { flex: 1, minWidth: 0, backgroundColor: colors.cardMuted, borderRadius: 22, borderWidth: 1, borderColor: colors.border },
+  formColumnContent: { gap: 14, padding: 12, paddingBottom: 24 },
+  cameraBodyWide: { maxWidth: 900, paddingBottom: 32 },
+  profileCardWide: { width: "100%" },
+  planCardWide: { width: "100%" },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 22,
+    borderRadius: 24,
     padding: 18,
     borderWidth: 1,
     borderColor: colors.border,
+    ...shadow,
   },
   cardTitleRow: {
     flexDirection: "row",
@@ -990,33 +1249,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.forestDark,
   },
-  avatarRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginVertical: 10,
-  },
-  avatarChoice: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.cardMuted,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "transparent",
-  },
-  avatarSelected: {
-    borderColor: colors.forest,
-    backgroundColor: colors.forestLight,
-  },
   inputGroup: {
     marginTop: 10,
   },
   inputRow: {
     flexDirection: "row",
     gap: 12,
-    marginTop: 6,
   },
   inputLabel: {
     fontSize: 13,

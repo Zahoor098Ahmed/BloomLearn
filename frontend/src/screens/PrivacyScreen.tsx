@@ -5,6 +5,7 @@ import { useSettings } from "../context/SettingsContext";
 import { t, type TKey } from "../modules/i18n";
 import TopBar from "../components/TopBar";
 import { colors, type } from "../theme";
+import { useResponsive } from "../modules/responsive";
 
 interface Props {
   onBack: () => void;
@@ -20,16 +21,17 @@ const SECTIONS: { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string
 
 export default function PrivacyScreen({ onBack }: Props) {
   const { settings } = useSettings();
+  const { isTablet } = useResponsive();
   const lang = settings.language;
   const tt = (k: TKey) => t(k, lang);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
-        <View style={styles.pad}>
+        <View style={[styles.pad, isTablet && styles.pageTablet]}>
           <TopBar title={tt("stPrivacyPolicy")} onBack={onBack} />
         </View>
-        <ScrollView contentContainerStyle={[styles.pad, styles.body]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet]} showsVerticalScrollIndicator={false}>
           <View style={styles.intro}>
             <Ionicons name="shield-checkmark" size={26} color={colors.forest} />
             <Text style={[type.lead, { flex: 1, color: colors.forestDark }]}>{tt("pvIntro")}</Text>
@@ -56,12 +58,13 @@ export default function PrivacyScreen({ onBack }: Props) {
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
+  pageTablet: { maxWidth: 840, alignSelf: "center", width: "100%", paddingHorizontal: 28 },
   body: { paddingBottom: 40 },
   intro: { flexDirection: "row", gap: 12, backgroundColor: colors.forestLight, borderRadius: 20, padding: 16, marginTop: 8 },
   card: { marginTop: 16, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16 },
-  divider: { borderTopWidth: 1, borderTopColor: "#f1ece2" },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
   icon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  rowTitle: { fontSize: 15.5, fontWeight: "800", color: colors.textDark },
+  rowTitle: { fontSize: 15.5, fontWeight: "700", color: colors.textDark },
   rowBody: { fontSize: 13.5, color: colors.textMid, lineHeight: 20, marginTop: 4 },
 });

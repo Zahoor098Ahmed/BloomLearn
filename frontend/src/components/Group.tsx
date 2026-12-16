@@ -28,6 +28,7 @@ export function Row({
   bg = colors.forestLight,
   label,
   detail,
+  leading,
   trailing,
   chevron,
   danger,
@@ -38,6 +39,7 @@ export function Row({
   bg?: string;
   label: string;
   detail?: string;
+  leading?: ReactNode;
   trailing?: ReactNode;
   chevron?: boolean;
   danger?: boolean;
@@ -45,9 +47,11 @@ export function Row({
 }) {
   const body = (
     <>
-      <View style={[styles.icon, { backgroundColor: danger ? colors.pink : bg }]}>
-        <Ionicons name={icon} size={19} color={danger ? colors.danger : tint} />
-      </View>
+      {leading ?? (
+        <View style={[styles.icon, { backgroundColor: danger ? colors.pink : bg }]}>
+          <Ionicons name={icon} size={19} color={danger ? colors.danger : tint} />
+        </View>
+      )}
       <View style={{ flex: 1 }}>
         <Text style={[styles.label, danger && { color: colors.danger }]}>{label}</Text>
         {!!detail && <Text style={styles.detail}>{detail}</Text>}
@@ -68,9 +72,9 @@ const styles = StyleSheet.create({
   wrap: { marginTop: 22 },
   title: { marginBottom: 8, marginHorizontal: 6 },
   card: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  divider: { borderTopWidth: 1, borderTopColor: "#f1ece2" },
+  divider: { borderTopWidth: 1, borderTopColor: colors.border },
   note: { fontSize: 12.5, color: colors.textMid, lineHeight: 18, marginTop: 8, marginHorizontal: 6 },
-  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingHorizontal: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
   icon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 15, fontWeight: "600", color: colors.textDark },
   detail: { fontSize: 12.5, color: colors.textMid, marginTop: 2, lineHeight: 17 },

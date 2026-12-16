@@ -7,6 +7,7 @@ import { colors, radius } from "../theme";
 import { useSettings } from "../context/SettingsContext";
 import { t } from "../modules/i18n";
 import IconSquare from "./IconSquare";
+import { useResponsive } from "../modules/responsive";
 
 /**
  * Blocks its children until the 4-digit parent passcode is entered. A child
@@ -28,6 +29,7 @@ export default function PinGate({
   title?: string;
 }) {
   const { settings } = useSettings();
+  const { isTablet } = useResponsive();
   const lang = settings.language;
   const resolvedTitle = title ?? t("pgDefaultTitle", lang);
   const [ready, setReady] = useState(false);
@@ -97,37 +99,39 @@ export default function PinGate({
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaView style={styles.wrap} edges={["top", "bottom"]}>
-        <Pressable onPress={onCancel} style={styles.back} hitSlop={10}>
+        <Pressable onPress={onCancel} style={[styles.back, isTablet && styles.backTablet]} hitSlop={10}>
           <Ionicons name="arrow-back" size={24} color={colors.textDark} />
         </Pressable>
 
         <View style={styles.center}>
-          <IconSquare icon="lock-closed-outline" bg={colors.yellow} size={64} />
-          <Text style={styles.title}>{resolvedTitle}</Text>
-          <Text style={styles.sub}>{subtitle}</Text>
+          <View style={[styles.panel, isTablet && styles.panelTablet]}>
+            <IconSquare icon="lock-closed-outline" bg={colors.yellow} size={isTablet ? 72 : 64} />
+            <Text style={[styles.title, isTablet && styles.titleTablet]}>{resolvedTitle}</Text>
+            <Text style={[styles.sub, isTablet && styles.subTablet]}>{subtitle}</Text>
 
-          <View style={styles.dots}>
-            {[0, 1, 2, 3].map((i) => (
-              <View key={i} style={[styles.dot, entry.length > i && styles.dotFull, error && styles.dotError]} />
-            ))}
-          </View>
-          {error && <Text style={styles.errText}>{errorText}</Text>}
+            <View style={styles.dots}>
+              {[0, 1, 2, 3].map((i) => (
+                <View key={i} style={[styles.dot, entry.length > i && styles.dotFull, error && styles.dotError]} />
+              ))}
+            </View>
+            {error && <Text style={styles.errText}>{errorText}</Text>}
 
-          <View style={styles.pad}>
-            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k, i) => {
-              if (k === "") return <View key={i} style={styles.key} />;
-              if (k === "del")
+            <View style={[styles.pad, isTablet && styles.padTablet]}>
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k, i) => {
+                if (k === "") return <View key={i} style={[styles.key, isTablet && styles.keyTablet]} />;
+                if (k === "del")
+                  return (
+                    <Pressable key={i} onPress={() => setEntry((e) => e.slice(0, -1))} style={[styles.key, isTablet && styles.keyTablet]}>
+                      <Ionicons name="backspace-outline" size={isTablet ? 25 : 22} color={colors.textMid} />
+                    </Pressable>
+                  );
                 return (
-                  <Pressable key={i} onPress={() => setEntry((e) => e.slice(0, -1))} style={styles.key}>
-                    <Ionicons name="backspace-outline" size={22} color={colors.textMid} />
+                  <Pressable key={i} onPress={() => press(k)} style={[styles.key, styles.keyNum, isTablet && styles.keyTablet]}>
+                    <Text style={[styles.keyText, isTablet && styles.keyTextTablet]}>{k}</Text>
                   </Pressable>
                 );
-              return (
-                <Pressable key={i} onPress={() => press(k)} style={[styles.key, styles.keyNum]}>
-                  <Text style={styles.keyText}>{k}</Text>
-                </Pressable>
-              );
-            })}
+              })}
+            </View>
           </View>
         </View>
       </SafeAreaView>
@@ -137,17 +141,39 @@ export default function PinGate({
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, padding: 20 },
-  back: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  back: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20 },
+  backTablet: { width: 48, height: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
+  panel: { alignItems: "center", gap: 10 },
+  panelTablet: {
+    width: "100%",
+    maxWidth: 500,
+    paddingVertical: 34,
+    paddingHorizontal: 42,
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+    shadowColor: "#173A2F",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.07,
+    shadowRadius: 20,
+    elevation: 3,
+  },
   title: { fontSize: 28, fontWeight: "800", color: colors.textDark, marginTop: 10, letterSpacing: -0.5 },
+  titleTablet: { fontSize: 32 },
   sub: { fontSize: 15, color: colors.textMid, textAlign: "center", paddingHorizontal: 20 },
+  subTablet: { fontSize: 16 },
   dots: { flexDirection: "row", gap: 16, marginTop: 18, marginBottom: 6 },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.border },
   dotFull: { backgroundColor: colors.forest, borderColor: colors.forest },
   dotError: { borderColor: colors.pinkDeep },
   errText: { color: colors.pinkDeep, fontSize: 12, fontWeight: "600" },
   pad: { width: 260, flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 20, justifyContent: "center" },
+  padTablet: { width: 300, gap: 12, marginTop: 24 },
   key: { width: 76, height: 64, alignItems: "center", justifyContent: "center", borderRadius: radius },
+  keyTablet: { width: 92, height: 70, borderRadius: 20 },
   keyNum: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   keyText: { fontSize: 24, fontWeight: "700", color: colors.textDark },
+  keyTextTablet: { fontSize: 27 },
 });

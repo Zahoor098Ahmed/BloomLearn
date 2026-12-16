@@ -891,3 +891,189 @@
     - `frontend/src/modules/lessonScenes.data.ts`
     - `frontend/src/modules/_count.ts`
     - `frontend/src/modules/curriculumElectricity.ts`
+
+- **13:24:34 – 13:24:34** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (2):**
+    - `.gitattributes`
+    - `.gitignore`
+
+- **15:36:25 – 15:36:25** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (1):**
+    - `.gitignore`
+
+## 2026-11-03
+
+- **11:18:34 – 11:18:34** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (3):**
+    - `CLAUDE.md`
+    - `AGENTS.md`
+    - `.gitignore`
+
+- **11:18:41 – 11:18:44** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (3):**
+    - `.mise.toml`
+    - `render.yaml`
+    - `.gitattributes`
+
+- **14:35:15 – 14:35:15** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (1):**
+    - `.gitignore`
+- **17:34:54 – 17:34:54** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (1):**
+    - `.gitignore`
+
+## 2026-11-16
+
+- **14:45:39 – 14:51:23** ⏱️ Active Coding Session (**6 min**)
+  - 📁 **Files Worked On (7):**
+    - `.gitignore`
+    - `.gitattributes`
+    - `.mise.toml`
+    - `render.yaml`
+    - `CLAUDE.md`
+    - `AGENTS.md`
+    - `BLOOMLEARN_MARKETING_SHOWCASE.md`
+
+- **16:15:06 – 16:15:09** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (3):**
+    - `AGENTS.md`
+    - `BLOOMLEARN_MARKETING_SHOWCASE.md`
+    - `.gitignore`
+
+## 2026-12-16
+
+- **11:07:48 – 11:07:48** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (1):**
+    - `.gitignore`
+
+- **11:07:53 – 11:09:46** ⏱️ Active Coding Session (**2 min**)
+  - 📁 **Files Worked On (5):**
+    - `CLAUDE.md`
+    - `AGENTS.md`
+    - `.mise.toml`
+    - `render.yaml`
+    - `.gitattributes`
+
+- **11:40:23 – 12:02:40** ⏱️ Active Coding Session (**22 min**)
+  - 📁 **Files Worked On (30):**
+    - `frontend/assets/videos/sc3-light-001.mp4`
+    - `frontend/assets/videos/sc3-light-002.mp4`
+    - `frontend/assets/videos/sc3-light-003.mp4`
+    - `frontend/assets/videos/sc3-light-004.mp4`
+    - `frontend/assets/videos/sc3-materials-001.mp4`
+    - `frontend/assets/videos/sc3-materials-002.mp4`
+    - `frontend/assets/videos/sc3-materials-003.mp4`
+    - `frontend/assets/videos/sc3-materials-004.mp4`
+    - `frontend/assets/videos/sc3-matter-001.mp4`
+    - `frontend/assets/videos/sc3-matter-002.mp4`
+    - `frontend/assets/videos/sc3-matter-003.mp4`
+    - `frontend/assets/videos/sc3-matter-004.mp4`
+    - `frontend/src/modules/lessonVideos.ts.tmp.6132.e27dab0de25a`
+    - `frontend/src/modules/lessonVideos.ts`
+    - `frontend/assets/videos/sc3-plants-001.mp4`
+    - `frontend/assets/videos/sc3-plants-002.mp4`
+    - `frontend/assets/videos/sc3-plants-003.mp4`
+    - `frontend/assets/videos/sc3-plants-004.mp4`
+    - `frontend/assets/videos/sc3-water-001.mp4`
+    - `frontend/src/modules/lessonVideos.ts.tmp.6132.728bac061a1d`
+    - `frontend/assets/videos/sc3-water-002.mp4`
+    - `frontend/src/screens/SentencePictureScreen.tsx`
+    - `frontend/assets/videos/sc3-water-003.mp4`
+    - `frontend/assets/videos/sc3-water-004.mp4`
+    - `frontend/src/modules/sentences.ts.tmp.6132.f777f7a113f1`
+    - `frontend/src/modules/sentences.ts`
+    - `frontend/src/modules/tts.ts`
+    - `frontend/src/components/LessonVideo.tsx`
+    - `frontend/src/screens/sedHGucat`
+    - `frontend/src/modules/_s.ts`
+
+- **12:11:29 – 13:13:49** ⏱️ Active Coding Session (**62 min**)
+  - 📁 **Files Worked On (30):**
+    - `AGENTS.md`
+    - `.gitignore`
+    - `frontend/src/modules/_aligncaptions.ts.tmp.6132.c81bd756c006`
+    - `frontend/src/modules/_aligncaptions.ts`
+    - `frontend/src/components/LessonVideo.tsx.tmp.6132.deabb11ddef6`
+    - `frontend/src/components/LessonVideo.tsx`
+    - `frontend/src/screens/SentencePictureScreen.tsx`
+    - `frontend/src/modules/videoTimings.ts.tmp.6132.3f9395602904`
+    - `frontend/src/modules/videoTimings.ts`
+    - `frontend/src/screens/SentencePictureScreen.tsx.tmp.6132.2dbab5be2045`
+    - `frontend/src/modules/_aligncaptions.ts.tmp.6132.3a46d1dfd5d5`
+    - `frontend/src/modules/_dbg.ts`
+    - `frontend/src/modules/_aligncaptions.ts.tmp.6132.aac26a9861c7`
+    - `frontend/src/modules/_aligncaptions.ts.tmp.6132.bc03327bb02e`
+    - `frontend/src/modules/_aligncaptions.ts.tmp.6132.117c40ed56be`
+    - `frontend/src/modules/_pl.ts`
+    - `frontend/src/modules/_pl2.ts`
+    - `frontend/src/modules/curriculumPlants.ts`
+    - `frontend/src/modules/lessonScenes.data.ts`
+    - `frontend/src/modules/_qa.js`
+    - `frontend/src/modules/_aligncaptions.ts.tmp.6132.56266d1bcc8c`
+    - `frontend/src/modules/_aligncaptions.ts.tmp.6132.1dd3408c37b6`
+    - `frontend/src/modules/_g.ts`
+    - `frontend/src/modules/curriculum.ts.tmp.6132.647e59a15604`
+    - `frontend/src/modules/curriculum.ts`
+    - `frontend/assets/videos/sc1-plants-016.mp4`
+    - `frontend/assets/videos/sc1-plants-007.mp4`
+    - `frontend/assets/videos/sc1-sky-003.mp4`
+    - `frontend/assets/videos/sc1-sky-004.mp4`
+    - `frontend/assets/videos/sc2-plantparts-009.mp4`
+
+- **14:20:36 – 14:20:36** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (1):**
+    - `.gitignore`
+
+- **14:20:40 – 15:17:30** ⏱️ Active Coding Session (**57 min**)
+  - 📁 **Files Worked On (27):**
+    - `CLAUDE.md`
+    - `AGENTS.md`
+    - `.mise.toml`
+    - `render.yaml`
+    - `.gitattributes`
+    - `.gitignore`
+    - `BLOOMLEARN_MARKETING_SHOWCASE.md`
+    - `README.md`
+    - `frontend/src/theme.ts`
+    - `frontend/src/screens/HomeScreen.tsx`
+    - `frontend/src/components/TabBar.tsx`
+    - `frontend/src/components/TopBar.tsx`
+    - `frontend/src/screens/WelcomeScreen.tsx`
+    - `frontend/src/screens/HelpScreen.tsx`
+    - `frontend/src/screens/PrivacyScreen.tsx`
+    - `frontend/src/components/Group.tsx`
+    - `frontend/src/screens/ProgressScreen.tsx`
+    - `frontend/src/screens/SubjectScreen.tsx`
+    - `frontend/src/modules/responsive.ts`
+    - `frontend/src/screens/SettingsScreen.tsx`
+    - `frontend/src/screens/SentencePictureScreen.tsx`
+    - `frontend/src/modules/i18n.ts`
+    - `frontend/src/screens/FaceAuthScreen.tsx`
+    - `frontend/src/components/ChildEnrollmentModal.tsx`
+    - `frontend/src/modules/videoTimings.ts`
+    - `frontend/src/components/ProfileAvatar.tsx`
+    - `frontend/src/modules/childProfiles.ts`
+
+- **16:15:11 – 16:18:46** ⏱️ Active Coding Session (**4 min**)
+  - 📁 **Files Worked On (4):**
+    - `.gitattributes`
+    - `BLOOMLEARN_MARKETING_SHOWCASE.md`
+    - `frontend/src/components/TabBar.tsx`
+    - `frontend/src/screens/SettingsScreen.tsx`
+
+- **16:41:32 – 16:41:32** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (1):**
+    - `frontend/src/screens/SentencePictureScreen.tsx`
+
+- **16:58:28 – 17:04:29** ⏱️ Active Coding Session (**6 min**)
+  - 📁 **Files Worked On (3):**
+    - `frontend/src/screens/SentencePictureScreen.tsx`
+    - `frontend/App.tsx`
+    - `frontend/src/components/PinGate.tsx`
+
+- **17:11:36 – 17:17:09** ⏱️ Active Coding Session (**6 min**)
+  - 📁 **Files Worked On (4):**
+    - `AGENTS.md`
+    - `.gitignore`
+    - `.gitattributes`
+    - `BLOOMLEARN_MARKETING_SHOWCASE.md`

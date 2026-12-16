@@ -19,9 +19,11 @@ import { loadPasscode, hasPasscode, setPasscode, clearPasscode } from "../module
 import Logo from "../components/Logo";
 import TopBar from "../components/TopBar";
 import Group, { Row } from "../components/Group";
+import ProfileAvatar from "../components/ProfileAvatar";
 import Segmented from "../components/Segmented";
 import Toggle from "../components/Toggle";
 import { colors } from "../theme";
+import { useResponsive } from "../modules/responsive";
 import {
   loadProfiles,
   getCachedProfiles,
@@ -104,6 +106,7 @@ const ENGINES: EngineDef[] = [
 
 export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOpenFaceAuth }: Props) {
   const { settings, update, reset } = useSettings();
+  const { isTablet, isLargeTablet } = useResponsive();
   const lang = settings.language;
   const tt = (k: TKey) => t(k, lang);
 
@@ -210,11 +213,11 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-        <View style={styles.pad}>
+        <View style={[styles.pad, isTablet && styles.pageTablet, isLargeTablet && styles.pageLargeTablet]}>
           <TopBar title={tt("stTitle")} onBack={onBack} />
         </View>
 
-        <ScrollView contentContainerStyle={[styles.pad, styles.body]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet, isLargeTablet && styles.pageLargeTablet]} showsVerticalScrollIndicator={false}>
           {/* Language */}
           <Group title={tt("stLanguage")}>
             <View style={styles.inner}>
@@ -293,7 +296,8 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
                   icon="person-outline"
                   tint={colors.forest}
                   bg="#e8f5e9"
-                  label={`${p.avatarIcon} ${p.name}`}
+                  label={p.name}
+                  leading={<ProfileAvatar uri={p.photoUrl || p.faceEnrollment?.photoUri} size={36} />}
                   detail={`Grade ${p.prescription.assignedGrade} • ${p.prescription.assignedSubjects.join(", ").toUpperCase()}${p.faceEnrollment ? ` • ${p.faceEnrollment.featureVectors.length} Face Samples` : ""}`}
                   chevron
                   onPress={() => {
@@ -573,7 +577,9 @@ function SheetButtons({ cancel, save, onCancel, onSave }: { cancel: string; save
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
-  body: { paddingBottom: 40 },
+  pageTablet: { maxWidth: 900, alignSelf: "center", width: "100%", paddingHorizontal: 32 },
+  pageLargeTablet: { maxWidth: 1080, paddingHorizontal: 40 },
+  body: { paddingBottom: 48, paddingTop: 4 },
   inner: { paddingVertical: 14, paddingHorizontal: 16 },
   innerLabel: { fontSize: 13, fontWeight: "700", color: colors.textMid, marginBottom: 10 },
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

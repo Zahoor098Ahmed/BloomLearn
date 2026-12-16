@@ -97,7 +97,7 @@ export function createStarterProfiles(): ChildProfile[] {
       id: "child_a_ahmed",
       name: "Ahmed (Child A)",
       age: 6,
-      avatarIcon: "🦁",
+      avatarIcon: "person",
       isStarter: true,
       embedding: ahmedEmb,
       prescription: {
@@ -120,7 +120,7 @@ export function createStarterProfiles(): ChildProfile[] {
       id: "child_b_sara",
       name: "Sara (Child B)",
       age: 7,
-      avatarIcon: "🌸",
+      avatarIcon: "person",
       isStarter: true,
       embedding: saraEmb,
       prescription: {

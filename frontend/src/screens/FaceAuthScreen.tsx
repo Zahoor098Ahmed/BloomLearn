@@ -27,6 +27,7 @@ import {
 import ChildEnrollmentModal from "../components/ChildEnrollmentModal";
 import { useSettings } from "../context/SettingsContext";
 import { speak } from "../modules/tts";
+import { useResponsive } from "../modules/responsive";
 
 interface RecognitionResult {
   recognized: boolean;
@@ -44,6 +45,7 @@ export default function FaceAuthScreen({
   onOpenParentSettings,
 }: Props) {
   const { settings } = useSettings();
+  const { isTablet, isLargeTablet } = useResponsive();
   const [profiles, setProfiles] = useState<ChildProfile[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState<RecognitionResult | null>(null);
@@ -183,61 +185,63 @@ export default function FaceAuthScreen({
     <View style={styles.background}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <ScrollView
-          contentContainerStyle={styles.container}
+          contentContainerStyle={[styles.container, isTablet && styles.containerTablet]}
           showsVerticalScrollIndicator={false}
         >
-          {/* Top Brand & Greeting matching BloomLearn theme */}
-          <View style={styles.header}>
-            <Logo size={52} />
-            <Text style={styles.brandTitle}>BloomLearn</Text>
-            <Text style={styles.greeting}>{greeting}</Text>
-          </View>
+          <View style={[styles.authShell, isTablet && styles.authShellTablet]}>
+            <View style={[styles.scanPane, isTablet && styles.scanPaneTablet]}>
+              <View style={styles.header}>
+                <Logo size={isLargeTablet ? 58 : 52} />
+                <Text style={styles.brandTitle}>BloomLearn</Text>
+                <Text style={styles.greeting}>{greeting}</Text>
+              </View>
 
-          {/* Centered Circular Camera Scanner */}
-          <View style={styles.circleWrapper}>
-            <FaceScannerView
-              circular={true}
-              size={224}
-              autoScan={!showAddModal && !result?.recognized && !analyzing && !hasRedirectedRef.current}
-              isScanning={analyzing}
-              onCaptureVector={handleProbeVector}
-            />
-          </View>
-
-          {/* Status Card matching BloomLearn card theme */}
-          <View style={styles.statusCard}>
-            <View style={[styles.statusIconBadge, result?.recognized && styles.statusIconBadgeSuccess]}>
-              <Ionicons
-                name={result?.recognized ? "checkmark-circle" : analyzing ? "scan" : "sparkles"}
-                size={22}
-                color={result?.recognized ? colors.forest : colors.forestDark}
-              />
+              <View style={styles.circleWrapper}>
+                <FaceScannerView
+                  circular={true}
+                  size={isLargeTablet ? 300 : 224}
+                  autoScan={!showAddModal && !result?.recognized && !analyzing && !hasRedirectedRef.current}
+                  isScanning={analyzing}
+                  onCaptureVector={handleProbeVector}
+                />
+              </View>
             </View>
-            <Text style={[styles.statusTitle, result?.recognized && { color: colors.forest }]}>
-              {statusTitle}
-            </Text>
-            <Text style={styles.statusSub}>{statusSub}</Text>
-          </View>
 
-          {/* Action Buttons */}
-          <View style={styles.actionsContainer}>
-            <Pressable
-              onPress={() => setShowAddModal(true)}
-              style={({ pressed }) => [styles.primaryActionBtn, pressed && { opacity: 0.9 }]}
-            >
-              <Ionicons name="person-add" size={19} color="white" />
-              <Text style={styles.primaryActionText}>Add a Child</Text>
-            </Pressable>
+            <View style={[styles.actionPane, isTablet && styles.actionPaneTablet]}>
+              <View style={styles.statusCard}>
+                <View style={[styles.statusIconBadge, result?.recognized && styles.statusIconBadgeSuccess]}>
+                  <Ionicons
+                    name={result?.recognized ? "checkmark-circle" : analyzing ? "scan" : "scan-outline"}
+                    size={22}
+                    color={result?.recognized ? colors.forest : colors.forestDark}
+                  />
+                </View>
+                <Text style={[styles.statusTitle, result?.recognized && { color: colors.forest }]}>
+                  {statusTitle}
+                </Text>
+                <Text style={styles.statusSub}>{statusSub}</Text>
+              </View>
 
-            {onOpenParentSettings && (
-              <Pressable
-                onPress={onOpenParentSettings}
-                style={({ pressed }) => [styles.parentLinkBtn, pressed && { opacity: 0.8 }]}
-              >
-                <Ionicons name="lock-closed-outline" size={15} color={colors.textMid} />
-                <Text style={styles.parentLinkText}>Parent & Doctor Settings</Text>
-              </Pressable>
-            )}
+              <View style={styles.actionsContainer}>
+                <Pressable
+                  onPress={() => setShowAddModal(true)}
+                  style={({ pressed }) => [styles.primaryActionBtn, pressed && { opacity: 0.9 }]}
+                >
+                  <Ionicons name="person-add" size={19} color="white" />
+                  <Text style={styles.primaryActionText}>Add a Child</Text>
+                </Pressable>
+
+                {onOpenParentSettings && (
+                  <Pressable
+                    onPress={onOpenParentSettings}
+                    style={({ pressed }) => [styles.parentLinkBtn, pressed && { opacity: 0.8 }]}
+                  >
+                    <Ionicons name="lock-closed-outline" size={15} color={colors.textMid} />
+                    <Text style={styles.parentLinkText}>Parent & Doctor Settings</Text>
+                  </Pressable>
+                )}
+              </View>
+            </View>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -280,14 +284,36 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: "100%",
   },
+  containerTablet: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 32, paddingVertical: 24 },
+  authShell: { width: "100%", alignItems: "center" },
+  authShellTablet: {
+    maxWidth: 1080,
+    minHeight: 500,
+    alignSelf: "center",
+    flexDirection: "row",
+    backgroundColor: colors.card,
+    borderRadius: 30,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden",
+    shadowColor: "#173a2f",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.07,
+    shadowRadius: 22,
+    elevation: 3,
+  },
+  scanPane: { width: "100%", alignItems: "center" },
+  scanPaneTablet: { width: "56%", minHeight: 500, justifyContent: "center", backgroundColor: colors.forestLight, padding: 28 },
+  actionPane: { width: "100%", alignItems: "center" },
+  actionPaneTablet: { flex: 1, minHeight: 500, justifyContent: "center", padding: 36 },
   header: {
     alignItems: "center",
     marginBottom: 14,
     gap: 4,
   },
   brandTitle: {
-    fontSize: 30,
-    fontWeight: "900",
+    fontSize: 27,
+    fontWeight: "800",
     color: colors.textDark,
     letterSpacing: -0.5,
     marginTop: 6,
@@ -311,7 +337,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     alignItems: "center",
     marginTop: 14,
-    maxWidth: 360,
+    maxWidth: 420,
     width: "100%",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
@@ -345,7 +371,7 @@ const styles = StyleSheet.create({
   },
   actionsContainer: {
     width: "100%",
-    maxWidth: 360,
+    maxWidth: 420,
     marginTop: 18,
     gap: 10,
     alignItems: "center",

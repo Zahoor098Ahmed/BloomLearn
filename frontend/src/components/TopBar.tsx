@@ -26,16 +26,16 @@ export default function TopBar({ title, onBack, right }: { title: string; onBack
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
   back: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { flex: 1, fontSize: 18, fontWeight: "800", color: colors.textDark },
+  title: { flex: 1, fontSize: 19, fontWeight: "700", color: colors.textDark, letterSpacing: -0.2 },
 });

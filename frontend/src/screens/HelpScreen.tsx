@@ -6,6 +6,7 @@ import { t, type TKey } from "../modules/i18n";
 import TopBar from "../components/TopBar";
 import Group, { Row } from "../components/Group";
 import { colors } from "../theme";
+import { useResponsive } from "../modules/responsive";
 
 interface Props {
   onBack: () => void;
@@ -23,16 +24,17 @@ const EXAMPLE_KEYS: TKey[] = ["spExample1", "spExample2", "spExample3", "spExamp
 
 export default function HelpScreen({ onBack, onOpenTalk }: Props) {
   const { settings } = useSettings();
+  const { isTablet } = useResponsive();
   const lang = settings.language;
   const tt = (k: TKey) => t(k, lang);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
-        <View style={styles.pad}>
+        <View style={[styles.pad, isTablet && styles.pageTablet]}>
           <TopBar title={tt("hpTitle")} onBack={onBack} />
         </View>
-        <ScrollView contentContainerStyle={[styles.pad, styles.body]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet]} showsVerticalScrollIndicator={false}>
           <Group title={tt("hpSub")}>
             {STEPS.map((s, i) => (
               <View key={s.title} style={styles.step}>
@@ -75,10 +77,11 @@ export default function HelpScreen({ onBack, onOpenTalk }: Props) {
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
+  pageTablet: { maxWidth: 840, alignSelf: "center", width: "100%", paddingHorizontal: 28 },
   body: { paddingBottom: 40 },
   step: { flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16 },
   stepIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  stepTitle: { fontSize: 15.5, fontWeight: "800", color: colors.textDark },
+  stepTitle: { fontSize: 15.5, fontWeight: "700", color: colors.textDark },
   stepBody: { fontSize: 13.5, color: colors.textMid, lineHeight: 20, marginTop: 3 },
   text: { fontSize: 14, color: colors.textMid, lineHeight: 21, padding: 16 },
   start: {
@@ -88,8 +91,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.forest,
-    borderRadius: 18,
+    borderRadius: 16,
     paddingVertical: 16,
   },
-  startText: { color: "white", fontSize: 16, fontWeight: "800" },
+  startText: { color: "white", fontSize: 16, fontWeight: "700" },
 });
