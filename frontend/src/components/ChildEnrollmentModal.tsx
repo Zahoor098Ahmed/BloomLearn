@@ -512,17 +512,6 @@ export default function ChildEnrollmentModal({
                 />
               </View>
 
-              <Text style={styles.fieldLabel}>{ar ? "الاسم بالعربية (اختياري)" : "Name in Arabic (optional)"}</Text>
-              <View style={styles.inputWrap}>
-                <Ionicons name="language-outline" size={18} color={colors.textLight} />
-                <TextInput
-                  value={nameAr}
-                  onChangeText={setNameAr}
-                  placeholder={name.trim() ? arabicName(name.trim()) : ar ? "مثال: ظهور" : "e.g. ظهور"}
-                  placeholderTextColor={colors.textLight}
-                  style={[styles.inputField, { textAlign: "right", writingDirection: "rtl" }]}
-                />
-              </View>
 
               <View style={styles.inputRow}>
                 <View style={{ flex: 1 }}>

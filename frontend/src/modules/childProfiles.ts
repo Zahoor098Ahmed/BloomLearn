@@ -5,6 +5,7 @@ import { switchChildForHistory } from "./history";
 
 import { generateFeatureVectorFromString } from "./faceEngine";
 import { removePhoto } from "./photoStore";
+import { switchChildForSettings, removeChildSettings } from "./storage";
 
 export interface DoctorPrescription {
   /** Doctor or therapist clinical guidance/notes. */
@@ -184,6 +185,7 @@ export async function loadProfiles(): Promise<ChildProfile[]> {
     if (cachedActiveId) {
       await switchChildForProgress(cachedActiveId);
       await switchChildForHistory(cachedActiveId);
+      await switchChildForSettings(cachedActiveId);
     }
     loaded = true;
   } catch {
@@ -219,6 +221,7 @@ export async function setActiveChild(childId: string | null): Promise<void> {
   }
   await switchChildForProgress(childId);
   await switchChildForHistory(childId);
+  await switchChildForSettings(childId);
   notifyListeners();
 }
 
@@ -260,6 +263,7 @@ export async function saveProfile(profile: ChildProfile): Promise<ChildProfile> 
 export async function deleteProfile(id: string): Promise<void> {
   const gone = cachedProfiles.find((p) => p.id === id);
   if (gone) removePhoto(gone.photoUrl || gone.faceEnrollment?.photoUri);
+  removeChildSettings(id);
   cachedProfiles = cachedProfiles.filter((p) => p.id !== id);
   try {
     await AsyncStorage.setItem(PROFILES_KEY, JSON.stringify(cachedProfiles));

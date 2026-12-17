@@ -5,7 +5,6 @@ import { useSettings } from "../context/SettingsContext";
 import { t, type TKey } from "../modules/i18n";
 import TopBar from "../components/TopBar";
 import Group, { Row } from "../components/Group";
-import { colors } from "../theme";
 import { useResponsive } from "../modules/responsive";
 import BlueBackdrop, { useWaveSpace } from "../components/BlueBackdrop";
 
@@ -15,10 +14,10 @@ interface Props {
 }
 
 const STEPS: { icon: keyof typeof Ionicons.glyphMap; title: TKey; body: TKey; tint: string; bg: string }[] = [
-  { icon: "mic-outline", title: "hpStep1Title", body: "hpStep1Body", tint: colors.greenDeep, bg: colors.green },
-  { icon: "chatbubble-outline", title: "hpStep2Title", body: "hpStep2Body", tint: colors.blueDeep, bg: colors.blue },
-  { icon: "add-circle-outline", title: "hpStep3Title", body: "hpStep3Body", tint: colors.yellowDeep, bg: colors.yellow },
-  { icon: "image-outline", title: "hpStep4Title", body: "hpStep4Body", tint: colors.pinkDeep, bg: colors.pink },
+  { icon: "mic-outline", title: "hpStep1Title", body: "hpStep1Body", tint: "#16a34a", bg: "#dcf7e6" },
+  { icon: "chatbubble-outline", title: "hpStep2Title", body: "hpStep2Body", tint: "#1565d8", bg: "#e2eefd" },
+  { icon: "add-circle-outline", title: "hpStep3Title", body: "hpStep3Body", tint: "#d97706", bg: "#fdf1d6" },
+  { icon: "image-outline", title: "hpStep4Title", body: "hpStep4Body", tint: "#e11d48", bg: "#fde4ea" },
 ];
 
 const EXAMPLE_KEYS: TKey[] = ["spExample1", "spExample2", "spExample3", "spExample4", "spExample5"];
@@ -38,7 +37,7 @@ export default function HelpScreen({ onBack, onOpenTalk }: Props) {
           <TopBar title={tt("hpTitle")} onBack={onBack} />
         </View>
         <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet, { paddingBottom: waveSpace }]} showsVerticalScrollIndicator={false}>
-          <Group title={tt("hpSub")}>
+          <Group icon="sparkles-outline" title={tt("hpSub")}>
             {STEPS.map((s, i) => (
               <View key={s.title} style={styles.step}>
                 <View style={[styles.stepIcon, { backgroundColor: s.bg }]}>
@@ -54,15 +53,15 @@ export default function HelpScreen({ onBack, onOpenTalk }: Props) {
             ))}
           </Group>
 
-          <Group title={tt("hpWorksWith")}>
+          <Group icon="phone-portrait-outline" title={tt("hpWorksWith")}>
             <Text style={styles.text}>{tt("hpWorksWithBody")}</Text>
           </Group>
 
-          <Group title={tt("hpNeedsTitle")}>
+          <Group icon="wifi-outline" title={tt("hpNeedsTitle")}>
             <Text style={styles.text}>{tt("hpNeedsBody")}</Text>
           </Group>
 
-          <Group title={tt("spTrySentence")}>
+          <Group icon="chatbubbles-outline" title={tt("spTrySentence")}>
             {EXAMPLE_KEYS.map((k) => (
               <Row key={k} icon="chatbubble-ellipses-outline" label={tt(k)} chevron onPress={() => onOpenTalk(tt(k))} />
             ))}
@@ -82,11 +81,11 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   pageTablet: { maxWidth: 840, alignSelf: "center", width: "100%", paddingHorizontal: 28 },
   body: { paddingBottom: 40 },
-  step: { flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16 },
-  stepIcon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  stepTitle: { fontSize: 15.5, fontWeight: "700", color: colors.textDark },
-  stepBody: { fontSize: 13.5, color: colors.textMid, lineHeight: 20, marginTop: 3 },
-  text: { fontSize: 14, color: colors.textMid, lineHeight: 21, padding: 16 },
+  step: { flexDirection: "row", alignItems: "flex-start", gap: 14, paddingVertical: 12, paddingHorizontal: 16 },
+  stepIcon: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  stepTitle: { fontSize: 16.5, fontWeight: "800", color: "#0b3a82" },
+  stepBody: { fontSize: 14, color: "#4a5b78", lineHeight: 21, marginTop: 3 },
+  text: { fontSize: 14.5, color: "#4a5b78", lineHeight: 22, paddingHorizontal: 16, paddingBottom: 12 },
   start: {
     marginTop: 24,
     flexDirection: "row",
@@ -94,8 +93,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#1565d8",
-    borderRadius: 16,
+    borderRadius: 30,
     paddingVertical: 16,
+    shadowColor: "#1565d8",
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 4,
   },
-  startText: { color: "white", fontSize: 16, fontWeight: "700" },
+  startText: { color: "white", fontSize: 16.5, fontWeight: "800" },
 });

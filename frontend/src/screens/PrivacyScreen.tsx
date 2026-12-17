@@ -4,7 +4,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSettings } from "../context/SettingsContext";
 import { t, type TKey } from "../modules/i18n";
 import TopBar from "../components/TopBar";
-import { colors, type } from "../theme";
 import { useResponsive } from "../modules/responsive";
 import BlueBackdrop, { useWaveSpace } from "../components/BlueBackdrop";
 
@@ -13,11 +12,11 @@ interface Props {
 }
 
 const SECTIONS: { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string; title: TKey; body: TKey }[] = [
-  { icon: "phone-portrait-outline", tint: colors.greenDeep, bg: colors.green, title: "pvKeepTitle", body: "pvKeepBody" },
-  { icon: "globe-outline", tint: colors.blueDeep, bg: colors.blue, title: "pvSendTitle", body: "pvSendBody" },
-  { icon: "ban-outline", tint: colors.pinkDeep, bg: colors.pink, title: "pvNeverTitle", body: "pvNeverBody" },
-  { icon: "people-outline", tint: colors.yellowDeep, bg: colors.yellow, title: "pvChildTitle", body: "pvChildBody" },
-  { icon: "options-outline", tint: colors.purpleDeep, bg: colors.purple, title: "pvControlTitle", body: "pvControlBody" },
+  { icon: "phone-portrait-outline", tint: "#16a34a", bg: "#dcf7e6", title: "pvKeepTitle", body: "pvKeepBody" },
+  { icon: "globe-outline", tint: "#1565d8", bg: "#e2eefd", title: "pvSendTitle", body: "pvSendBody" },
+  { icon: "ban-outline", tint: "#e11d48", bg: "#fde4ea", title: "pvNeverTitle", body: "pvNeverBody" },
+  { icon: "people-outline", tint: "#d97706", bg: "#fdf1d6", title: "pvChildTitle", body: "pvChildBody" },
+  { icon: "options-outline", tint: "#7c3aed", bg: "#ede5fd", title: "pvControlTitle", body: "pvControlBody" },
 ];
 
 export default function PrivacyScreen({ onBack }: Props) {
@@ -35,24 +34,26 @@ export default function PrivacyScreen({ onBack }: Props) {
           <TopBar title={tt("stPrivacyPolicy")} onBack={onBack} />
         </View>
         <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet, { paddingBottom: waveSpace }]} showsVerticalScrollIndicator={false}>
+          {/* a bright blue banner: what this page is about */}
           <View style={styles.intro}>
-            <Ionicons name="shield-checkmark" size={26} color={"#1565d8"} />
-            <Text style={[type.lead, { flex: 1, color: "#0b3a82" }]}>{tt("pvIntro")}</Text>
+            <View style={styles.introIcon}>
+              <Ionicons name="shield-checkmark" size={26} color="#1565d8" />
+            </View>
+            <Text style={styles.introText}>{tt("pvIntro")}</Text>
           </View>
 
-          <View style={styles.card}>
-            {SECTIONS.map((s, i) => (
-              <View key={s.title} style={[styles.row, i > 0 && styles.divider]}>
+          {/* one white card per topic */}
+          {SECTIONS.map((s) => (
+            <View key={s.title} style={styles.card}>
+              <View style={styles.cardHead}>
                 <View style={[styles.icon, { backgroundColor: s.bg }]}>
-                  <Ionicons name={s.icon} size={20} color={s.tint} />
+                  <Ionicons name={s.icon} size={22} color={s.tint} />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.rowTitle}>{tt(s.title)}</Text>
-                  <Text style={styles.rowBody}>{tt(s.body)}</Text>
-                </View>
+                <Text style={styles.rowTitle}>{tt(s.title)}</Text>
               </View>
-            ))}
-          </View>
+              <Text style={styles.rowBody}>{tt(s.body)}</Text>
+            </View>
+          ))}
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -62,12 +63,37 @@ export default function PrivacyScreen({ onBack }: Props) {
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   pageTablet: { maxWidth: 840, alignSelf: "center", width: "100%", paddingHorizontal: 28 },
-  body: { paddingBottom: 40 },
-  intro: { flexDirection: "row", gap: 12, backgroundColor: "#e2eefd", borderRadius: 20, padding: 16, marginTop: 8 },
-  card: { marginTop: 16, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  icon: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  rowTitle: { fontSize: 15.5, fontWeight: "700", color: colors.textDark },
-  rowBody: { fontSize: 13.5, color: colors.textMid, lineHeight: 20, marginTop: 4 },
+  body: { paddingBottom: 40, gap: 14 },
+  intro: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    backgroundColor: "#1565d8",
+    borderRadius: 24,
+    padding: 18,
+    marginTop: 8,
+    shadowColor: "#1565d8",
+    shadowOpacity: 0.25,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  introIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center" },
+  introText: { flex: 1, fontSize: 15, lineHeight: 22, fontWeight: "600", color: "#ffffff" },
+  card: {
+    backgroundColor: "#ffffff",
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#e3eaf5",
+    padding: 18,
+    shadowColor: "#0b3a82",
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
+  },
+  cardHead: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 },
+  icon: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  rowTitle: { flex: 1, fontSize: 17, fontWeight: "800", color: "#0b3a82" },
+  rowBody: { fontSize: 14.5, color: "#4a5b78", lineHeight: 22 },
 });

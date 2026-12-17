@@ -76,7 +76,7 @@ function sameSentence(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!?]+$/, "");
 }
 import { parseMath, parseWordProblem, storyWithoutQuestion, sumStory } from "../modules/mathScene";
-import { getActiveProfile } from "../modules/childProfiles";
+import { getActiveProfile, getActiveChildId, subscribeActiveChild } from "../modules/childProfiles";
 import { snapToLesson } from "../modules/voiceMatch";
 import { colors, radius, type } from "../theme";
 import BlueBackdrop from "../components/BlueBackdrop";
@@ -94,6 +94,12 @@ interface Props {
 const EXAMPLE_KEYS: TKey[] = ["spExample1", "spExample2", "spExample3", "spExample4", "spExample5"];
 
 type ImgSource = "library" | "library-new" | "ai-saved";
+
+/** Each child keeps their own last-opened chapter. */
+function chapterKey(): string {
+  const id = getActiveChildId();
+  return id ? `bloomlearn_active_chapter_${id}` : "bloomlearn_active_chapter";
+}
 
 export default function SentencePictureScreen({ initialText = "", lesson, onBack, onOpenSettings }: Props) {
   const { isTablet, height } = useResponsive();
@@ -124,15 +130,19 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
   const [zoomModalOpen, setZoomModalOpen] = useState(false);
 
   useEffect(() => {
-    if (!lesson) {
-      AsyncStorage.getItem("bloomlearn_active_chapter").then((saved) => {
+    const restore = () =>
+      AsyncStorage.getItem(chapterKey()).then((saved) => {
         if (saved && chapterById(saved)) setActiveChapterId(saved);
       });
-    }
+    if (!lesson) restore();
+    // another child on the same phone: open the chapter they had, not the last child's
+    return subscribeActiveChild(() => {
+      if (!lesson) restore();
+    });
   }, []);
 
   useEffect(() => {
-    AsyncStorage.setItem("bloomlearn_active_chapter", activeChapterId).catch(() => {});
+    AsyncStorage.setItem(chapterKey(), activeChapterId).catch(() => {});
   }, [activeChapterId]);
 
   useEffect(() => {
@@ -635,11 +645,11 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
         }}
         style={styles.buildReset}
       >
-        <Ionicons name="refresh-outline" size={16} color={colors.forestDark} />
+        <Ionicons name="refresh-outline" size={17} color="#1565d8" />
         <Text style={styles.buildToggleText}>{tt("spStartOver")}</Text>
       </Pressable>
       <Pressable onPress={() => setPickerOpen(true)} style={styles.buildReset}>
-        <Ionicons name="book-outline" size={16} color={colors.forestDark} />
+        <Ionicons name="book-outline" size={17} color="#1565d8" />
         <Text style={styles.buildToggleText}>{ar ? "تغيير الفصل" : "Switch Chapter"}</Text>
       </Pressable>
     </View>
@@ -1400,7 +1410,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   buildToggleOn: { backgroundColor: colors.lime },
-  buildToggleText: { fontSize: 14, fontWeight: "800", color: "#0f7a3a" },
+  buildToggleText: { fontSize: 14, fontWeight: "800", color: "#0b3a82" },
+  // solid white pills so they stand out clearly on the light page and the waves
   buildReset: {
     flexDirection: "row",
     alignItems: "center",
@@ -1408,7 +1419,14 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 18,
     borderRadius: 999,
-    backgroundColor: L.greenSoft,
+    backgroundColor: "#ffffff",
+    borderWidth: 1.5,
+    borderColor: "#cfe1f8",
+    shadowColor: "#0b3a82",
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   aiBtn: {
     flex: 1,

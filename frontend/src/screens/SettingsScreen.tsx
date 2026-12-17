@@ -468,7 +468,6 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
 
           {/* About */}
           <Group icon="information-circle-outline" title={tt("stAbout")}>
-            <Row icon="book-outline" tint={colors.yellowDeep} bg={colors.yellow} label={tt("stHelp")} chevron onPress={onOpenHelp} />
             <View style={[styles.inner, styles.about]}>
               <Logo size={48} />
               <View style={{ flex: 1 }}>

@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 import type { AppSettings } from "../types";
-import { loadSettings, saveSettings, hydrateStorage, isHydrated, defaultSettings } from "../modules/storage";
+import { loadSettings, saveSettings, hydrateStorage, isHydrated, defaultSettings, subscribeSettings } from "../modules/storage";
 import { loadApiKeys } from "../modules/apiKeys";
 import { applyLanguageDirection, setPageDirection } from "../modules/i18n";
 
@@ -34,6 +34,21 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // another child became active: use their own language, read-aloud and speed
+  useEffect(
+    () =>
+      subscribeSettings((s) => {
+        setPageDirection(s.language);
+        try {
+          applyLanguageDirection(s.language);
+        } catch {
+          /* ignore */
+        }
+        setSettings(s);
+      }),
+    []
+  );
+
   function update(patch: Partial<AppSettings>) {
     if (patch.language) setPageDirection(patch.language);
     setSettings((prev) => {
@@ -44,6 +59,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }
 
   function reset() {
+    // back to the defaults for the child using the app now (keeps onboarding done)
     const next = { ...defaultSettings(), onboarded: true };
     saveSettings(next);
     setSettings(next);
