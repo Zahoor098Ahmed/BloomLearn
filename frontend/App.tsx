@@ -98,7 +98,7 @@ function AppInner() {
   if (!ready) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg }}>
-        <ActivityIndicator size="large" color={colors.forest} />
+        <ActivityIndicator size="large" color="#1565d8" />
       </View>
     );
   }

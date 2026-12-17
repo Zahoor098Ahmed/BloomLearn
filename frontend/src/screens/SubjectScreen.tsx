@@ -12,6 +12,7 @@ import TopBar from "../components/TopBar";
 import { SUBJECT_LOOK } from "../components/subjectLook";
 import { getActiveProfile } from "../modules/childProfiles";
 import { chapterPic } from "../components/chapterPic";
+import BlueBackdrop, { useWaveSpace } from "../components/BlueBackdrop";
 
 interface Props {
   subjectId: SubjectId;
@@ -60,6 +61,7 @@ const JOIN = "#0052bd";
 const FADE_W = 120;
 
 export default function SubjectScreen({ subjectId, onBack, onOpenChapter }: Props) {
+  const waveSpace = useWaveSpace();
   const { settings } = useSettings();
   const { isTablet, isLargeTablet } = useResponsive();
   const lang = settings.language;
@@ -91,13 +93,14 @@ export default function SubjectScreen({ subjectId, onBack, onOpenChapter }: Prop
   const narrow = screenW < 600;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.page }}>
+    <View style={{ flex: 1, backgroundColor: C.page, overflow: "hidden" }}>
+      <BlueBackdrop />
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
         <View style={[styles.head, { paddingHorizontal: pad }]}>
           <TopBar title={label(subject.title, lang)} onBack={onBack} />
         </View>
 
-        <ScrollView contentContainerStyle={[styles.body, { paddingHorizontal: pad }]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.body, { paddingHorizontal: pad }, { paddingBottom: waveSpace }]} showsVerticalScrollIndicator={false}>
           {/* Banner: English = text left + art right; Arabic = art left + text right (same as HomeScreen) */}
           <View style={[styles.banner, bannerWide && { height: BANNER_H, padding: 0, flexDirection: "row", alignItems: "center", direction: "ltr" }]}>
             <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">

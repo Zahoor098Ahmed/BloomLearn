@@ -16,6 +16,7 @@ import {
   captureEmbedding,
   generateFeatureVectorFromString,
 } from "../modules/faceEngine";
+import { useSettings } from "../context/SettingsContext";
 
 export interface FaceScannerRef {
   capture: () => Promise<void>;
@@ -38,12 +39,13 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
     statusText,
     isScanning = false,
     autoScan = true,
-    actionLabel = "Scan Face",
+    actionLabel,
     circular = false,
     size = 240,
   },
   ref
 ) {
+  const ar = useSettings().settings.language === "ar-SA";
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraFacing, setCameraFacing] = useState<"front" | "back">("front");
   const [ready, setReady] = useState(false);
@@ -234,14 +236,14 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
         <Ionicons name="camera-outline" size={32} color={"#1565d8"} />
         {!circular && (
           <>
-            <Text style={styles.permTitle}>Camera Permission Required</Text>
+            <Text style={styles.permTitle}>{ar ? "مطلوب إذن الكاميرا" : "Camera Permission Required"}</Text>
             <Text style={styles.permSub}>
-              Camera access is needed to recognize child faces and load their doctor plans.
+              {ar ? "نحتاج إلى الكاميرا للتعرّف على وجه الطفل وتحميل خطة الطبيب الخاصة به." : "Camera access is needed to recognize child faces and load their doctor plans."}
             </Text>
           </>
         )}
         <Pressable onPress={() => requestPermission()} style={[styles.permBtn, circular && { marginTop: 8, paddingVertical: 8, paddingHorizontal: 16 }]}>
-          <Text style={styles.permBtnText}>Allow Camera</Text>
+          <Text style={styles.permBtnText}>{ar ? "السماح بالكاميرا" : "Allow Camera"}</Text>
         </Pressable>
       </View>
     );
@@ -289,7 +291,7 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
             onPress={() => setCameraFacing((c) => (c === "front" ? "back" : "front"))}
             style={styles.circleFlipBtn}
             hitSlop={8}
-            accessibilityLabel="Flip camera"
+            accessibilityLabel={ar ? "تبديل الكاميرا" : "Flip camera"}
           >
             <Ionicons name="camera-reverse-outline" size={17} color="white" />
           </Pressable>
@@ -336,14 +338,14 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
 
         <View style={styles.statusBadge}>
           {isScanning && <ActivityIndicator size="small" color="#fff" style={{ marginRight: 6 }} />}
-          <Text style={styles.statusText}>{statusText || "Align face inside the oval"}</Text>
+          <Text style={styles.statusText}>{statusText || (ar ? "ضع الوجه داخل الإطار" : "Align face inside the oval")}</Text>
         </View>
 
         <View style={styles.controlsRow}>
           <Pressable
             onPress={() => setCameraFacing((c) => (c === "front" ? "back" : "front"))}
             style={styles.iconCircle}
-            accessibilityLabel="Flip camera"
+            accessibilityLabel={ar ? "تبديل الكاميرا" : "Flip camera"}
           >
             <Ionicons name="camera-reverse-outline" size={22} color="white" />
           </Pressable>
@@ -358,7 +360,7 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
             ]}
           >
             <Ionicons name="scan" size={20} color={"#1565d8"} />
-            <Text style={styles.captureBtnText}>{actionLabel}</Text>
+            <Text style={styles.captureBtnText}>{actionLabel ?? (ar ? "امسح الوجه" : "Scan Face")}</Text>
           </Pressable>
         </View>
       </View>

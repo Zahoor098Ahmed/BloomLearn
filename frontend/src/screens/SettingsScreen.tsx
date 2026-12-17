@@ -19,7 +19,7 @@ import { loadPasscode, hasPasscode, setPasscode, clearPasscode } from "../module
 import Logo from "../components/Logo";
 import TopBar from "../components/TopBar";
 import BrandHeader from "../components/BrandHeader";
-import BlueBackdrop from "../components/BlueBackdrop";
+import BlueBackdrop, { useWaveSpace } from "../components/BlueBackdrop";
 import Group, { Row } from "../components/Group";
 import ProfileAvatar from "../components/ProfileAvatar";
 import Segmented from "../components/Segmented";
@@ -36,6 +36,7 @@ import {
   type ChildProfile,
 } from "../modules/childProfiles";
 import ChildEnrollmentModal from "../components/ChildEnrollmentModal";
+import { planAuthor, planNotes, childName, subjectNames } from "../modules/planText";
 
 interface Props {
   onBack: () => void;
@@ -107,6 +108,7 @@ const ENGINES: EngineDef[] = [
 ];
 
 export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOpenFaceAuth }: Props) {
+  const waveSpace = useWaveSpace();
   const { settings, update, reset } = useSettings();
   const { isTablet, isLargeTablet } = useResponsive();
   const lang = settings.language;
@@ -227,11 +229,11 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
           </View>
         )}
 
-        <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet, isLargeTablet && styles.pageLargeTablet]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet, isLargeTablet && styles.pageLargeTablet, { paddingBottom: waveSpace }]} showsVerticalScrollIndicator={false}>
           {/* Language */}
           <Group icon="globe-outline" title={tt("stLanguage")}>
             <View style={styles.inner}>
-              <Segmented options={LANGUAGES.map((l) => ({ value: l.code, label: l.nativeName, icon: "globe-outline" as const }))} value={lang} onChange={chooseLanguage} />
+              <Segmented options={LANGUAGES.map((l) => ({ value: l.code, label: l.nativeName, icon: "globe-outline" as const }))} joined value={lang} onChange={chooseLanguage} />
             </View>
           </Group>
 
@@ -240,8 +242,6 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
             <Row icon="volume-high-outline" label={tt("stReadAloud")} trailing={<Toggle value={settings.soundEnabled} onChange={(v) => update({ soundEnabled: v })} />} />
             <Row
               icon="repeat-outline"
-              tint={colors.blueDeep}
-              bg={colors.blue}
               label={tt("stAutoSpeak")}
               trailing={<Toggle value={settings.autoSpeak} disabled={!settings.soundEnabled} onChange={(v) => update({ autoSpeak: v })} />}
             />
@@ -307,7 +307,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
           </Group>
 
           {/* Children & Doctor Prescriptions */}
-          <Group icon="people-outline" title="Children & Doctor Prescriptions" note="Each child sees only their own assigned subjects and doctor clinical plan. Face scan automatically recognizes which child is using the device.">
+          <Group icon="people-outline" title={lang === "ar-SA" ? "الأطفال وخطط الطبيب" : "Children & Doctor Prescriptions"} note={lang === "ar-SA" ? "يرى كل طفل المواد المخصّصة له وخطة الطبيب الخاصة به فقط. يتعرّف مسح الوجه تلقائيًا على الطفل الذي يستخدم الجهاز." : "Each child sees only their own assigned subjects and doctor clinical plan. Face scan automatically recognizes which child is using the device."}>
             {profilesList.map((p) => {
               const isActive = activeChildId === p.id;
               return (
@@ -316,9 +316,9 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
                   icon="person-outline"
                   tint={"#1565d8"}
                   bg="#e8f5e9"
-                  label={p.name}
+                  label={childName(p.name, lang, p.nameAr)}
                   leading={<ProfileAvatar uri={p.photoUrl || p.faceEnrollment?.photoUri} size={36} />}
-                  detail={`Grade ${p.prescription.assignedGrade} • ${p.prescription.assignedSubjects.join(", ").toUpperCase()}${p.faceEnrollment ? ` • ${p.faceEnrollment.featureVectors.length} Face Samples` : ""}`}
+                  detail={lang === "ar-SA" ? `الصف ${p.prescription.assignedGrade} • ${subjectNames(p.prescription.assignedSubjects, lang)}${p.faceEnrollment ? ` • ${p.faceEnrollment.featureVectors.length} صور للوجه` : ""}` : `Grade ${p.prescription.assignedGrade} • ${subjectNames(p.prescription.assignedSubjects, lang)}${p.faceEnrollment ? ` • ${p.faceEnrollment.featureVectors.length} Face Samples` : ""}`}
                   chevron
                   onPress={() => {
                     setSelectedChildForEdit(p);
@@ -328,7 +328,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                       {isActive && (
                         <View style={{ backgroundColor: "#1565d8", paddingVertical: 2, paddingHorizontal: 7, borderRadius: 8 }}>
-                          <Text style={{ color: "white", fontSize: 11, fontWeight: "800" }}>Active</Text>
+                          <Text style={{ color: "white", fontSize: 11, fontWeight: "800" }}>{lang === "ar-SA" ? "نشط" : "Active"}</Text>
                         </View>
                       )}
                       <Pressable
@@ -344,12 +344,12 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
                       <Pressable
                         onPress={() => {
                           Alert.alert(
-                            "Delete Child Profile",
-                            `Are you sure you want to remove ${p.name}?`,
+                            lang === "ar-SA" ? "حذف ملف الطفل" : "Delete Child Profile",
+                            lang === "ar-SA" ? `هل أنت متأكد من حذف ${childName(p.name, lang, p.nameAr)}؟` : `Are you sure you want to remove ${p.name}?`,
                             [
-                              { text: "Cancel", style: "cancel" },
+                              { text: lang === "ar-SA" ? "إلغاء" : "Cancel", style: "cancel" },
                               {
-                                text: "Delete",
+                                text: lang === "ar-SA" ? "حذف" : "Delete",
                                 style: "destructive",
                                 onPress: async () => {
                                   await deleteProfile(p.id);
@@ -376,8 +376,8 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
                 icon="trash-bin-outline"
                 tint="#dc2626"
                 bg="#fee2e2"
-                label="Clear Demo Profiles (Ahmed & Sara)"
-                detail="Remove sample kids so only your family children show"
+                label={lang === "ar-SA" ? "حذف الملفات التجريبية (أحمد وسارة)" : "Clear Demo Profiles (Ahmed & Sara)"}
+                detail={lang === "ar-SA" ? "أزل الأطفال التجريبيين ليظهر أطفال عائلتك فقط" : "Remove sample kids so only your family children show"}
                 onPress={async () => {
                   await clearStarterProfiles();
                   const list = await loadProfiles();
@@ -390,8 +390,8 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
               icon="person-add-outline"
               tint={colors.blueDeep}
               bg={colors.blue}
-              label="Add New Child Profile"
-              detail="Enroll face biometrics & doctor prescription"
+              label={lang === "ar-SA" ? "إضافة ملف طفل جديد" : "Add New Child Profile"}
+              detail={lang === "ar-SA" ? "تسجيل صورة الوجه وخطة الطبيب" : "Enroll face biometrics & doctor prescription"}
               chevron
               onPress={() => {
                 setSelectedChildForEdit(null);
@@ -403,8 +403,8 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
                 icon="scan-outline"
                 tint={colors.yellowDeep}
                 bg={colors.yellow}
-                label="Scan Face to Switch Child"
-                detail="Open live camera face recognition"
+                label={lang === "ar-SA" ? "امسح الوجه لتبديل الطفل" : "Scan Face to Switch Child"}
+                detail={lang === "ar-SA" ? "افتح الكاميرا للتعرّف على الوجه" : "Open live camera face recognition"}
                 chevron
                 onPress={onOpenFaceAuth}
               />
@@ -601,7 +601,7 @@ const styles = StyleSheet.create({
   pageLargeTablet: { maxWidth: 1080, paddingHorizontal: 40 },
   body: { paddingBottom: 48, paddingTop: 4 },
   inner: { paddingVertical: 10, paddingHorizontal: 14 },
-  playDot: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#1565d8", alignItems: "center", justifyContent: "center" },
+  playDot: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#1565d8", alignItems: "center", justifyContent: "center" },
   innerLabel: { fontSize: 16, fontWeight: "800", color: "#0b3a82", marginBottom: 10 },
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   status: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: colors.cardMuted },

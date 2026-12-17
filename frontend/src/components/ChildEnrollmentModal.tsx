@@ -33,6 +33,8 @@ import { speak } from "../modules/tts";
 import { useResponsive } from "../modules/responsive";
 import BlueBackdrop from "./BlueBackdrop";
 import ProfileAvatar from "./ProfileAvatar";
+import { arabicName } from "../modules/planText";
+import { persistPhoto, removePhoto } from "../modules/photoStore";
 
 interface Props {
   visible: boolean;
@@ -44,14 +46,14 @@ interface Props {
   onDelete?: (deletedId: string) => void;
 }
 
-const POPULAR_CHAPTERS: { id: string; label: string; subject: SubjectId }[] = [
-  { id: "math-count-5", label: "Math: Counting to 5", subject: "math" },
-  { id: "math-add-5", label: "Math: Adding up to 5", subject: "math" },
-  { id: "math-sub-5", label: "Math: Subtracting within 5", subject: "math" },
-  { id: "eng-prepositions", label: "English: Prepositions (in, on, under)", subject: "english" },
-  { id: "eng-g1-animals", label: "English: Everyday Animals", subject: "english" },
-  { id: "sci-senses", label: "Science: The 5 Senses", subject: "science" },
-  { id: "sci-living", label: "Science: Living vs Non-Living", subject: "science" },
+const POPULAR_CHAPTERS: { id: string; label: string; labelAr: string; subject: SubjectId }[] = [
+  { id: "math-count-5", label: "Math: Counting to 5", labelAr: "الرياضيات: العد حتى 5", subject: "math" },
+  { id: "math-add-5", label: "Math: Adding up to 5", labelAr: "الرياضيات: الجمع حتى 5", subject: "math" },
+  { id: "math-sub-5", label: "Math: Subtracting within 5", labelAr: "الرياضيات: الطرح ضمن 5", subject: "math" },
+  { id: "eng-prepositions", label: "English: Prepositions (in, on, under)", labelAr: "الإنجليزية: حروف الجر (في، على، تحت)", subject: "english" },
+  { id: "eng-g1-animals", label: "English: Everyday Animals", labelAr: "الإنجليزية: الحيوانات اليومية", subject: "english" },
+  { id: "sci-senses", label: "Science: The 5 Senses", labelAr: "العلوم: الحواس الخمس", subject: "science" },
+  { id: "sci-living", label: "Science: Living vs Non-Living", labelAr: "العلوم: الكائنات الحية وغير الحية", subject: "science" },
 ];
 
 export default function ChildEnrollmentModal({
@@ -65,12 +67,14 @@ export default function ChildEnrollmentModal({
 }: Props) {
   const { settings } = useSettings();
   const { isLargeTablet } = useResponsive();
+  const ar = settings.language === "ar-SA";
   const isEditing = !!initialProfile;
 
   // Wizard Step: "form" (Name, Age, Doctor details - NO CAMERA) -> "camera" (Single photo snap & conflict check)
   const [step, setStep] = useState<"form" | "camera">("form");
 
   const [name, setName] = useState(initialProfile?.name ?? "");
+  const [nameAr, setNameAr] = useState(initialProfile?.nameAr ?? "");
   const [age, setAge] = useState(String(initialProfile?.age ?? 6));
 
   // Doctor prescription fields
@@ -111,6 +115,7 @@ export default function ChildEnrollmentModal({
       setStep("form"); // Always start on the form step (no camera on Step 1)
       if (initialProfile) {
         setName(initialProfile.name || "");
+        setNameAr(initialProfile.nameAr || "");
         setAge(String(initialProfile.age || 6));
         setDoctorName(initialProfile.prescription?.prescribedBy || "");
         setDoctorNotes(initialProfile.prescription?.notes || "");
@@ -125,6 +130,7 @@ export default function ChildEnrollmentModal({
         setIsRetaking(!photo);
       } else {
         setName("");
+        setNameAr("");
         setAge("6");
         setDoctorName("");
         setDoctorNotes("");
@@ -143,7 +149,7 @@ export default function ChildEnrollmentModal({
   function toggleSubject(id: SubjectId) {
     if (assignedSubjects.includes(id)) {
       if (assignedSubjects.length === 1) {
-        Alert.alert("At least one subject must be assigned.");
+        Alert.alert(ar ? "يجب اختيار مادة واحدة على الأقل." : "At least one subject must be assigned.");
         return;
       }
       setAssignedSubjects(assignedSubjects.filter((s) => s !== id));
@@ -164,7 +170,10 @@ export default function ChildEnrollmentModal({
   function handleProceedToCamera() {
     const cleanName = name.trim();
     if (!cleanName) {
-      Alert.alert("Child Name Required", "Please enter the child's name first.");
+      Alert.alert(
+        ar ? "اسم الطفل مطلوب" : "Child Name Required",
+        ar ? "يرجى كتابة اسم الطفل أولاً." : "Please enter the child's name first."
+      );
       speak(
         settings.language === "ar-SA"
           ? "يرجى كتابة اسم الطفل أولاً."
@@ -178,7 +187,7 @@ export default function ChildEnrollmentModal({
     setStep("camera");
     speak(
       settings.language === "ar-SA"
-        ? `الآن التقط صورة وجه ${cleanName}.`
+        ? `الآن التقط صورة وجه ${nameAr.trim() || arabicName(cleanName)}.`
         : `Now take one photo of ${cleanName}'s face.`,
       settings.language || "en-US",
       true
@@ -196,13 +205,15 @@ export default function ChildEnrollmentModal({
       setIsSnapping(false);
       setIsRetaking(true);
       Alert.alert(
-        "Face Already Registered",
-        `This face is already registered to ${conflict.child.name} (${Math.round(conflict.score * 100)}% match).\n\nPlease make sure ${name.trim() || "the new child"} looks at the camera.`,
-        [{ text: "OK" }]
+        ar ? "الوجه مسجل بالفعل" : "Face Already Registered",
+        ar
+          ? `هذا الوجه مسجل بالفعل باسم ${arabicName(conflict.child.nameAr || conflict.child.name)} (تطابق ${Math.round(conflict.score * 100)}%).\n\nيرجى التأكد من أن ${nameAr.trim() || (name.trim() ? arabicName(name.trim()) : "الطفل الجديد")} ينظر إلى الكاميرا.`
+          : `This face is already registered to ${conflict.child.name} (${Math.round(conflict.score * 100)}% match).\n\nPlease make sure ${name.trim() || "the new child"} looks at the camera.`,
+        [{ text: ar ? "حسناً" : "OK" }]
       );
       speak(
         settings.language === "ar-SA"
-          ? `هذا الوجه مسجل بالفعل باسم ${conflict.child.name}. يرجى تصوير الطفل الجديد.`
+          ? `هذا الوجه مسجل بالفعل باسم ${arabicName(conflict.child.nameAr || conflict.child.name)}. يرجى تصوير الطفل الجديد.`
           : `This face already belongs to ${conflict.child.name}. Please scan ${name.trim() || "the new child"}'s face.`,
         settings.language || "en-US",
         true
@@ -239,12 +250,12 @@ export default function ChildEnrollmentModal({
   async function handleDelete() {
     if (!initialProfile) return;
     Alert.alert(
-      "Delete Child Profile",
-      `Are you sure you want to remove ${initialProfile.name}?`,
+      ar ? "حذف ملف الطفل" : "Delete Child Profile",
+      ar ? `هل أنت متأكد من حذف ملف ${initialProfile.nameAr || arabicName(initialProfile.name)}؟` : `Are you sure you want to remove ${initialProfile.name}?`,
       [
-        { text: "Cancel", style: "cancel" },
+        { text: ar ? "إلغاء" : "Cancel", style: "cancel" },
         {
-          text: "Delete",
+          text: ar ? "حذف" : "Delete",
           style: "destructive",
           onPress: async () => {
             await deleteProfile(initialProfile.id);
@@ -259,7 +270,10 @@ export default function ChildEnrollmentModal({
   async function handleSave() {
     const cleanName = name.trim();
     if (!cleanName) {
-      Alert.alert("Child Name Required", "Please enter child's name.");
+      Alert.alert(
+        ar ? "اسم الطفل مطلوب" : "Child Name Required",
+        ar ? "يرجى كتابة اسم الطفل." : "Please enter child's name."
+      );
       speak(
         settings.language === "ar-SA"
           ? "يرجى كتابة اسم الطفل أولاً."
@@ -273,7 +287,10 @@ export default function ChildEnrollmentModal({
     let finalSamples = samples;
     if (finalSamples.length === 0) {
       // Guide user to take photo on Step 2
-      Alert.alert("Photo Required", "Please take 1 photo of child's face before saving.");
+      Alert.alert(
+        ar ? "الصورة مطلوبة" : "Photo Required",
+        ar ? "يرجى التقاط صورة واحدة لوجه الطفل قبل الحفظ." : "Please take 1 photo of child's face before saving."
+      );
       setStep("camera");
       speak(
         settings.language === "ar-SA"
@@ -291,12 +308,14 @@ export default function ChildEnrollmentModal({
         const conflict = findMatch(s, otherChildren);
         if (conflict && conflict.score >= SIMILARITY_THRESHOLD) {
           Alert.alert(
-            "Face Conflict",
-            `This face is already assigned to ${conflict.child.name}. You cannot assign the same face to ${cleanName}.`
+            ar ? "تعارض في الوجه" : "Face Conflict",
+            ar
+              ? `هذا الوجه مسجل بالفعل باسم ${arabicName(conflict.child.nameAr || conflict.child.name)}. لا يمكنك تعيين نفس الوجه لـ ${nameAr.trim() || arabicName(cleanName)}.`
+              : `This face is already assigned to ${conflict.child.name}. You cannot assign the same face to ${cleanName}.`
           );
           speak(
             settings.language === "ar-SA"
-              ? `هذا الوجه مسجل بالفعل باسم ${conflict.child.name}.`
+              ? `هذا الوجه مسجل بالفعل باسم ${arabicName(conflict.child.nameAr || conflict.child.name)}.`
               : `This face already belongs to ${conflict.child.name}. You cannot assign it to ${cleanName}.`,
             settings.language || "en-US",
             true
@@ -321,18 +340,25 @@ export default function ChildEnrollmentModal({
       speechRate: 0.88,
     };
 
+    // keep the photo in the app's own folder (the camera's cache copy can be cleared by the phone)
+    const childId = initialProfile?.id ?? `child_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const oldPhoto = initialProfile?.photoUrl || initialProfile?.faceEnrollment?.photoUri;
+    const keptPhoto = await persistPhoto(lastPhoto, childId);
+    if (oldPhoto && oldPhoto !== keptPhoto) removePhoto(oldPhoto);
+
     const profileToSave: ChildProfile = {
-      id: initialProfile?.id ?? `child_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      id: childId,
       name: cleanName,
+      nameAr: nameAr.trim() || undefined,
       age: Math.max(2, Number(age) || 5),
       avatarIcon: "person",
-      photoUrl: lastPhoto,
+      photoUrl: keptPhoto,
       embedding: mergedEmbedding,
       biometricVersion: 2,
       prescription,
       faceEnrollment: {
         enrolledAt: new Date().toISOString(),
-        photoUri: lastPhoto,
+        photoUri: keptPhoto,
         featureVectors: finalSamples,
       },
       createdAt: initialProfile?.createdAt ?? new Date().toISOString(),
@@ -351,31 +377,39 @@ export default function ChildEnrollmentModal({
         {/* Top bar: close / back · title · next / save */}
         <View style={[styles.header, isLargeTablet && styles.headerWide]}>
           {step === "camera" ? (
-            <Pressable onPress={() => setStep("form")} style={styles.iconBtn} hitSlop={10} accessibilityLabel="Back to details">
-              <Ionicons name="arrow-back" size={20} color={colors.textDark} />
+            <Pressable onPress={() => setStep("form")} style={styles.iconBtn} hitSlop={10} accessibilityLabel={ar ? "العودة إلى البيانات" : "Back to details"}>
+              <Ionicons name={ar ? "arrow-forward" : "arrow-back"} size={20} color={colors.textDark} />
             </Pressable>
           ) : (
-            <Pressable onPress={onClose} style={styles.iconBtn} hitSlop={10} accessibilityLabel="Close">
+            <Pressable onPress={onClose} style={styles.iconBtn} hitSlop={10} accessibilityLabel={ar ? "إغلاق" : "Close"}>
               <Ionicons name="close" size={20} color={colors.textDark} />
             </Pressable>
           )}
 
           <View style={{ flex: 1, alignItems: "center" }}>
-            <Text style={styles.headerTitle}>{isEditing ? "Edit child" : "Add a child"}</Text>
+            <Text style={styles.headerTitle}>
+              {isEditing ? (ar ? "تعديل ملف الطفل" : "Edit child") : ar ? "إضافة طفل" : "Add a child"}
+            </Text>
             <Text style={styles.headerSub}>
-              {step === "form" ? "Step 1 of 2 · Child details" : "Step 2 of 2 · Face photo"}
+              {step === "form"
+                ? ar
+                  ? "الخطوة 1 من 2 · بيانات الطفل"
+                  : "Step 1 of 2 · Child details"
+                : ar
+                ? "الخطوة 2 من 2 · صورة الوجه"
+                : "Step 2 of 2 · Face photo"}
             </Text>
           </View>
 
           {(step === "camera" && samples.length > 0) || (step === "form" && isEditing && samples.length > 0) ? (
             <Pressable onPress={handleSave} style={styles.headerPill} hitSlop={8}>
               <Ionicons name="checkmark" size={16} color="white" />
-              <Text style={styles.headerPillText}>Save</Text>
+              <Text style={styles.headerPillText}>{ar ? "حفظ" : "Save"}</Text>
             </Pressable>
           ) : step === "form" ? (
             <Pressable onPress={handleProceedToCamera} style={styles.headerPill} hitSlop={8}>
-              <Text style={styles.headerPillText}>Next</Text>
-              <Ionicons name="arrow-forward" size={16} color="white" />
+              <Text style={styles.headerPillText}>{ar ? "التالي" : "Next"}</Text>
+              <Ionicons name={ar ? "arrow-back" : "arrow-forward"} size={16} color="white" />
             </Pressable>
           ) : (
             <View style={{ width: 40 }} />
@@ -392,7 +426,7 @@ export default function ChildEnrollmentModal({
                 <Text style={styles.stepDotText}>1</Text>
               )}
             </View>
-            <Text style={[styles.stepLabel, styles.stepLabelOn]}>Child details</Text>
+            <Text style={[styles.stepLabel, styles.stepLabelOn]}>{ar ? "بيانات الطفل" : "Child details"}</Text>
           </Pressable>
 
           <View style={styles.stepLine}>
@@ -412,7 +446,7 @@ export default function ChildEnrollmentModal({
                 </Text>
               )}
             </View>
-            <Text style={[styles.stepLabel, step === "camera" && styles.stepLabelOn]}>Face photo</Text>
+            <Text style={[styles.stepLabel, step === "camera" && styles.stepLabelOn]}>{ar ? "صورة الوجه" : "Face photo"}</Text>
           </Pressable>
         </View>
 
@@ -427,10 +461,12 @@ export default function ChildEnrollmentModal({
                 <ProfileAvatar uri={lastPhoto} size={72} backgroundColor={colors.card} borderColor={"#1565d8"} borderWidth={3} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.heroName} numberOfLines={1}>
-                    {name.trim() || "New child"}
+                    {ar ? nameAr.trim() || (name.trim() ? arabicName(name.trim()) : "طفل جديد") : name.trim() || "New child"}
                   </Text>
                   <Text style={styles.heroMeta}>
-                    {`Age ${Math.max(2, Number(age) || 6)} · ${Math.max(1, Number(dailyGoal) || 5)} sentences a day`}
+                    {ar
+                      ? `العمر ${Math.max(2, Number(age) || 6)} · ${Math.max(1, Number(dailyGoal) || 5)} جمل يومياً`
+                      : `Age ${Math.max(2, Number(age) || 6)} · ${Math.max(1, Number(dailyGoal) || 5)} sentences a day`}
                   </Text>
                 </View>
               </View>
@@ -440,35 +476,62 @@ export default function ChildEnrollmentModal({
                   <Ionicons name={lastPhoto ? "checkmark" : "camera-outline"} size={19} color={"#1565d8"} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.photoNoticeTitle}>{lastPhoto ? "Real profile photo ready" : "Use your child's real photo"}</Text>
+                  <Text style={styles.photoNoticeTitle}>
+                    {lastPhoto
+                      ? ar
+                        ? "صورة الملف الشخصي جاهزة"
+                        : "Real profile photo ready"
+                      : ar
+                      ? "استخدم صورة حقيقية لطفلك"
+                      : "Use your child's real photo"}
+                  </Text>
                   <Text style={styles.photoNoticeBody}>
-                    {lastPhoto ? "This photo will identify the profile." : "Take the photo in step 2. It will be used as the child's profile image."}
+                    {lastPhoto
+                      ? ar
+                        ? "ستُستخدم هذه الصورة للتعرف على ملف الطفل."
+                        : "This photo will identify the profile."
+                      : ar
+                      ? "التقط الصورة في الخطوة 2. ستُستخدم كصورة الملف الشخصي للطفل."
+                      : "Take the photo in step 2. It will be used as the child's profile image."}
                   </Text>
                 </View>
               </View>
 
               <Text style={styles.fieldLabel}>
-                Child's name <Text style={{ color: colors.danger }}>*</Text>
+                {ar ? "اسم الطفل " : "Child's name "}
+                <Text style={{ color: colors.danger }}>*</Text>
               </Text>
               <View style={styles.inputWrap}>
                 <Ionicons name="person-outline" size={18} color={colors.textLight} />
                 <TextInput
                   value={name}
                   onChangeText={setName}
-                  placeholder="e.g. Sara or Ahmed"
+                  placeholder={ar ? "مثال: سارة أو أحمد" : "e.g. Sara or Ahmed"}
                   placeholderTextColor={colors.textLight}
-                  style={styles.inputField}
+                  style={[styles.inputField, ar && { textAlign: "right" }]}
+                />
+              </View>
+
+              <Text style={styles.fieldLabel}>{ar ? "الاسم بالعربية (اختياري)" : "Name in Arabic (optional)"}</Text>
+              <View style={styles.inputWrap}>
+                <Ionicons name="language-outline" size={18} color={colors.textLight} />
+                <TextInput
+                  value={nameAr}
+                  onChangeText={setNameAr}
+                  placeholder={name.trim() ? arabicName(name.trim()) : ar ? "مثال: ظهور" : "e.g. ظهور"}
+                  placeholderTextColor={colors.textLight}
+                  style={[styles.inputField, { textAlign: "right", writingDirection: "rtl" }]}
                 />
               </View>
 
               <View style={styles.inputRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.fieldLabel}>Age</Text>
-                  <Stepper value={age} onChange={setAge} min={2} max={14} unit="years" />
+                  <Text style={styles.fieldLabel}>{ar ? "العمر" : "Age"}</Text>
+                  <Stepper value={age} onChange={setAge} min={2} max={14} unit={ar ? "سنوات" : "years"} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.fieldLabel}>Daily goal</Text>
-                  <Stepper value={dailyGoal} onChange={setDailyGoal} min={1} max={30} unit="sentences" />
+                  <Text style={styles.fieldLabel}>{ar ? "الهدف اليومي" : "Daily goal"}</Text>
+                  <Stepper value={dailyGoal} onChange={setDailyGoal} min={1} max={30} unit={ar ? "جمل" : "sentences"} />
                 </View>
               </View>
             </View>
@@ -482,28 +545,32 @@ export default function ChildEnrollmentModal({
                   <Ionicons name="medkit" size={18} color={"#1565d8"} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.sectionTitle}>Doctor / therapist plan</Text>
-                  <Text style={styles.sectionSub}>What this child learns, and the specialist's guidance.</Text>
+                  <Text style={styles.sectionTitle}>{ar ? "خطة الطبيب / الأخصائي" : "Doctor / therapist plan"}</Text>
+                  <Text style={styles.sectionSub}>
+                    {ar ? "ما يتعلمه هذا الطفل، وإرشادات الأخصائي." : "What this child learns, and the specialist's guidance."}
+                  </Text>
                 </View>
               </View>
               <View style={styles.privacyPill}>
                 <Ionicons name="lock-closed" size={12} color={"#0b3a82"} />
-                <Text style={styles.privacyPillText}>Private to this child · siblings don't see it</Text>
+                <Text style={styles.privacyPillText}>
+                  {ar ? "خاصة بهذا الطفل · لا يراها الإخوة" : "Private to this child · siblings don't see it"}
+                </Text>
               </View>
 
-              <Text style={styles.fieldLabel}>Doctor / specialist name</Text>
+              <Text style={styles.fieldLabel}>{ar ? "اسم الطبيب / الأخصائي" : "Doctor / specialist name"}</Text>
               <View style={styles.inputWrap}>
                 <Ionicons name="medical-outline" size={18} color={colors.textLight} />
                 <TextInput
                   value={doctorName}
                   onChangeText={setDoctorName}
-                  placeholder="e.g. Dr. Fatima (Speech & Cognitive Therapy)"
+                  placeholder={ar ? "مثال: د. فاطمة (علاج النطق والإدراك)" : "e.g. Dr. Fatima (Speech & Cognitive Therapy)"}
                   placeholderTextColor={colors.textLight}
-                  style={styles.inputField}
+                  style={[styles.inputField, ar && { textAlign: "right" }]}
                 />
               </View>
 
-              <Text style={styles.fieldLabel}>Clinical notes / guidance</Text>
+              <Text style={styles.fieldLabel}>{ar ? "ملاحظات وتوجيهات طبية" : "Clinical notes / guidance"}</Text>
               <View style={[styles.inputWrap, { alignItems: "flex-start", paddingVertical: 10 }]}>
                 <Ionicons name="document-text-outline" size={18} color={colors.textLight} style={{ marginTop: 2 }} />
                 <TextInput
@@ -511,13 +578,17 @@ export default function ChildEnrollmentModal({
                   onChangeText={setDoctorNotes}
                   multiline
                   numberOfLines={3}
-                  placeholder="e.g. Focus on counting and visual objects for sensory development."
+                  placeholder={
+                    ar
+                      ? "مثال: التركيز على العد والأشياء المرئية للتطوير الحسي."
+                      : "e.g. Focus on counting and visual objects for sensory development."
+                  }
                   placeholderTextColor={colors.textLight}
-                  style={[styles.inputField, { minHeight: 64, textAlignVertical: "top", paddingVertical: 0 }]}
+                  style={[styles.inputField, { minHeight: 64, textAlignVertical: "top", paddingVertical: 0 }, ar && { textAlign: "right" }]}
                 />
               </View>
 
-              <Text style={styles.fieldLabel}>Subjects</Text>
+              <Text style={styles.fieldLabel}>{ar ? "المواد" : "Subjects"}</Text>
               <View style={styles.subjectRow}>
                 {SUBJECT_LIST.map((s) => {
                   const checked = assignedSubjects.includes(s.id);
@@ -533,7 +604,7 @@ export default function ChildEnrollmentModal({
                       <View style={[styles.subjectIcon, checked && styles.subjectIconOn]}>
                         <Ionicons name={icon} size={20} color={checked ? "white" : "#1565d8"} />
                       </View>
-                      <Text style={[styles.subjectName, checked && { color: "#0b3a82" }]}>{s.title.en}</Text>
+                      <Text style={[styles.subjectName, checked && { color: "#0b3a82" }]}>{ar ? s.title.ar : s.title.en}</Text>
                       <Ionicons
                         name={checked ? "checkmark-circle" : "ellipse-outline"}
                         size={18}
@@ -545,27 +616,29 @@ export default function ChildEnrollmentModal({
                 })}
               </View>
 
-              <Text style={styles.fieldLabel}>Grade</Text>
+              <Text style={styles.fieldLabel}>{ar ? "الصف" : "Grade"}</Text>
               <View style={styles.segment}>
                 {([1, 2, 3, 4, 5] as Grade[]).map((g) => {
                   const on = assignedGrade === g;
                   return (
                     <Pressable key={g} onPress={() => setAssignedGrade(g)} style={[styles.segmentItem, on && styles.segmentItemOn]}>
-                      <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{`Grade ${g}`}</Text>
+                      <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{ar ? `الصف ${g}` : `Grade ${g}`}</Text>
                     </Pressable>
                   );
                 })}
               </View>
 
-              <Text style={styles.fieldLabel}>Focus chapters</Text>
-              <Text style={styles.fieldHint}>Marked with a ★ for the child.</Text>
+              <Text style={styles.fieldLabel}>{ar ? "فصول التركيز" : "Focus chapters"}</Text>
+              <Text style={styles.fieldHint}>{ar ? "مميزة بعلامة ★ للطفل." : "Marked with a ★ for the child."}</Text>
               <View style={styles.chapterWrap}>
                 {POPULAR_CHAPTERS.filter((c) => assignedSubjects.includes(c.subject)).map((c) => {
                   const on = focusChapters.includes(c.id);
                   return (
                     <Pressable key={c.id} onPress={() => toggleChapter(c.id)} style={[styles.chapterChip, on && styles.chapterChipOn]}>
                       <Ionicons name={on ? "star" : "star-outline"} size={14} color={on ? colors.yellowDeep : colors.textLight} />
-                      <Text style={[styles.chapterChipText, on && { color: colors.textDark, fontWeight: "700" }]}>{c.label}</Text>
+                      <Text style={[styles.chapterChipText, on && { color: colors.textDark, fontWeight: "700" }]}>
+                        {ar ? c.labelAr : c.label}
+                      </Text>
                     </Pressable>
                   );
                 })}
@@ -575,7 +648,7 @@ export default function ChildEnrollmentModal({
             {isEditing && (
               <Pressable onPress={handleDelete} style={styles.bottomDeleteBtn}>
                 <Ionicons name="trash-outline" size={18} color="#dc2626" />
-                <Text style={styles.bottomDeleteText}>Delete this child profile</Text>
+                <Text style={styles.bottomDeleteText}>{ar ? "حذف ملف هذا الطفل" : "Delete this child profile"}</Text>
               </Pressable>
             )}
           </FormColumn>
@@ -587,9 +660,19 @@ export default function ChildEnrollmentModal({
               style={({ pressed }) => [styles.footerBtn, isLargeTablet && styles.footerBtnWide, pressed && { opacity: 0.9 }]}
             >
               <Text style={styles.footerBtnText}>
-                {isEditing && samples.length > 0 ? "Save changes" : "Next: take a face photo"}
+                {isEditing && samples.length > 0
+                  ? ar
+                    ? "حفظ التغييرات"
+                    : "Save changes"
+                  : ar
+                  ? "التالي: التقط صورة الوجه"
+                  : "Next: take a face photo"}
               </Text>
-              <Ionicons name={isEditing && samples.length > 0 ? "checkmark" : "arrow-forward"} size={20} color="white" />
+              <Ionicons
+                name={isEditing && samples.length > 0 ? "checkmark" : ar ? "arrow-back" : "arrow-forward"}
+                size={20}
+                color="white"
+              />
             </Pressable>
           </View>
           </>
@@ -605,9 +688,13 @@ export default function ChildEnrollmentModal({
                   <Ionicons name="camera" size={14} color="white" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.cardHeader}>Take 1 Photo of {name.trim() || "Child"}</Text>
+                  <Text style={styles.cardHeader}>
+                    {ar ? `التقط صورة واحدة لـ ${nameAr.trim() || (name.trim() ? arabicName(name.trim()) : "الطفل")}` : `Take 1 Photo of ${name.trim() || "Child"}`}
+                  </Text>
                   <Text style={styles.cardSub}>
-                    Align child's face in the circular frame. Sibling or other child's face will be rejected.
+                    {ar
+                      ? "ضع وجه الطفل داخل الإطار الدائري. سيتم رفض وجه أي طفل آخر."
+                      : "Align child's face in the circular frame. Sibling or other child's face will be rejected."}
                   </Text>
                 </View>
               </View>
@@ -619,7 +706,7 @@ export default function ChildEnrollmentModal({
                     <Image source={{ uri: lastPhoto }} style={styles.photoPreviewImage} />
                     <View style={styles.checkPill}>
                       <Ionicons name="checkmark-circle" size={18} color="#15803d" />
-                      <Text style={styles.checkPillText}>Face Enrolled</Text>
+                      <Text style={styles.checkPillText}>{ar ? "تم تسجيل الوجه" : "Face Enrolled"}</Text>
                     </View>
                   </View>
                 ) : (
@@ -642,8 +729,12 @@ export default function ChildEnrollmentModal({
                   <View style={styles.verifiedCard}>
                     <Ionicons name="shield-checkmark" size={20} color={"#1565d8"} />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.verifiedCardTitle}>Biometrics Ready for {name.trim()}</Text>
-                      <Text style={styles.verifiedCardSub}>Face is unique and verified on-device.</Text>
+                      <Text style={styles.verifiedCardTitle}>
+                        {ar ? `بصمة الوجه جاهزة لـ ${name.trim()}` : `Biometrics Ready for ${name.trim()}`}
+                      </Text>
+                      <Text style={styles.verifiedCardSub}>
+                        {ar ? "الوجه فريد وتم التحقق منه على الجهاز." : "Face is unique and verified on-device."}
+                      </Text>
                     </View>
                   </View>
 
@@ -655,7 +746,7 @@ export default function ChildEnrollmentModal({
                     style={({ pressed }) => [styles.secondaryBtn, pressed && { opacity: 0.8 }]}
                   >
                     <Ionicons name="camera-reverse" size={17} color={"#0b3a82"} />
-                    <Text style={styles.secondaryBtnText}>Retake Photo</Text>
+                    <Text style={styles.secondaryBtnText}>{ar ? "إعادة التقاط الصورة" : "Retake Photo"}</Text>
                   </Pressable>
                 </View>
               ) : (
@@ -671,11 +762,19 @@ export default function ChildEnrollmentModal({
                   >
                     <Ionicons name="camera" size={22} color="white" />
                     <Text style={styles.primarySnapBtnText}>
-                      {isSnapping ? "Capturing..." : `Snap ${name.trim() || "Child"}'s Face`}
+                      {isSnapping
+                        ? ar
+                          ? "جارٍ الالتقاط..."
+                          : "Capturing..."
+                        : ar
+                        ? `التقاط وجه ${name.trim() || "الطفل"}`
+                        : `Snap ${name.trim() || "Child"}'s Face`}
                     </Text>
                   </Pressable>
                   <Text style={styles.cameraTipText}>
-                    Hold camera in front of {name.trim() || "the child"} and tap Snap once.
+                    {ar
+                      ? `وجّه الكاميرا نحو ${name.trim() || "الطفل"} واضغط على التقاط مرة واحدة.`
+                      : `Hold camera in front of ${name.trim() || "the child"} and tap Snap once.`}
                   </Text>
                 </View>
               )}
@@ -685,18 +784,20 @@ export default function ChildEnrollmentModal({
             {samples.length > 0 ? (
               <Pressable onPress={handleSave} style={styles.bottomSaveBtn}>
                 <Ionicons name="checkmark-circle" size={22} color="white" />
-                <Text style={styles.bottomSaveText}>Save & Add Child Profile</Text>
+                <Text style={styles.bottomSaveText}>{ar ? "حفظ وإضافة ملف الطفل" : "Save & Add Child Profile"}</Text>
               </Pressable>
             ) : (
               <View style={styles.bottomSnapHintBtn}>
                 <Ionicons name="camera-outline" size={20} color={colors.textLight} />
-                <Text style={styles.bottomSnapHintText}>Please snap 1 photo above to finish</Text>
+                <Text style={styles.bottomSnapHintText}>
+                  {ar ? "يرجى التقاط صورة واحدة أعلاه للإنهاء" : "Please snap 1 photo above to finish"}
+                </Text>
               </View>
             )}
 
             <Pressable onPress={() => setStep("form")} style={styles.bottomBackBtn}>
-              <Ionicons name="arrow-back" size={18} color={"#0b3a82"} />
-              <Text style={styles.bottomBackText}>Back to Child Details</Text>
+              <Ionicons name={ar ? "arrow-forward" : "arrow-back"} size={18} color={"#0b3a82"} />
+              <Text style={styles.bottomBackText}>{ar ? "العودة إلى بيانات الطفل" : "Back to Child Details"}</Text>
             </Pressable>
           </ScrollView>
         )}

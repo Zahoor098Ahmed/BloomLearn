@@ -7,6 +7,7 @@ import { useResponsive } from "../modules/responsive";
 import Logo from "../components/Logo";
 import Segmented from "../components/Segmented";
 import { colors, type } from "../theme";
+import BlueBackdrop, { useWaveSpace } from "../components/BlueBackdrop";
 
 interface Props {
   onGetStarted: () => void;
@@ -19,6 +20,7 @@ const FEATURES: { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string
 ];
 
 export default function WelcomeScreen({ onGetStarted }: Props) {
+  const waveSpace = useWaveSpace();
   const { settings, update } = useSettings();
   const { isTablet } = useResponsive();
   const lang = settings.language;
@@ -31,9 +33,10 @@ export default function WelcomeScreen({ onGetStarted }: Props) {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: "#eef3fa", overflow: "hidden" }}>
+      <BlueBackdrop />
       <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={[styles.body, isTablet && styles.bodyTablet]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.body, isTablet && styles.bodyTablet, { paddingBottom: waveSpace }]} showsVerticalScrollIndicator={false}>
           <View style={styles.hero}>
             <Logo size={isTablet ? 240 : 200} variant="full" />
             <Text style={[type.lead, styles.center, { marginTop: 14 }]}>{tt("wlTagline")}</Text>

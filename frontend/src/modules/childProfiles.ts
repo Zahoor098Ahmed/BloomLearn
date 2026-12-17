@@ -4,6 +4,7 @@ import { switchChildForProgress } from "./progress";
 import { switchChildForHistory } from "./history";
 
 import { generateFeatureVectorFromString } from "./faceEngine";
+import { removePhoto } from "./photoStore";
 
 export interface DoctorPrescription {
   /** Doctor or therapist clinical guidance/notes. */
@@ -32,6 +33,8 @@ export interface FaceEnrollment {
 export interface ChildProfile {
   id: string;
   name: string;
+  /** the name in Arabic letters, shown when the app is in Arabic (optional) */
+  nameAr?: string;
   age: number;
   avatarIcon: string;
   photoUrl?: string;
@@ -255,6 +258,8 @@ export async function saveProfile(profile: ChildProfile): Promise<ChildProfile> 
 }
 
 export async function deleteProfile(id: string): Promise<void> {
+  const gone = cachedProfiles.find((p) => p.id === id);
+  if (gone) removePhoto(gone.photoUrl || gone.faceEnrollment?.photoUri);
   cachedProfiles = cachedProfiles.filter((p) => p.id !== id);
   try {
     await AsyncStorage.setItem(PROFILES_KEY, JSON.stringify(cachedProfiles));

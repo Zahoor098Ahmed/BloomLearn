@@ -30,6 +30,7 @@ import LanguageToggle from "../components/LanguageToggle";
 import { useSettings } from "../context/SettingsContext";
 import { speak } from "../modules/tts";
 import { useResponsive } from "../modules/responsive";
+import { childName } from "../modules/planText";
 
 interface RecognitionResult {
   recognized: boolean;
@@ -47,20 +48,69 @@ export default function FaceAuthScreen({
   onOpenParentSettings,
 }: Props) {
   const { settings } = useSettings();
-  const { isTablet, isLargeTablet } = useResponsive();
+  const { isTablet, isLargeTablet, height } = useResponsive();
+  // a short phone screen: shrink the camera and spacing so both buttons fit without scrolling
+  const short = !isTablet && height < 900;
+  const phoneScan = Math.max(160, Math.min(220, Math.round(height - 600)));
+  const ar = settings.language === "ar-SA";
   const [profiles, setProfiles] = useState<ChildProfile[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState<RecognitionResult | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [unrecognizedFace, setUnrecognizedFace] = useState<{ photo?: string; vector?: number[] } | null>(null);
-  const [statusTitle, setStatusTitle] = useState("Scanning Face...");
-  const [statusSub, setStatusSub] = useState("Look directly at the camera");
+  const [statusMode, setStatusMode] = useState<"scanning" | "analyzing" | "matched" | "newFace" | "error">("scanning");
   const isProcessingRef = useRef(false);
   const unrecogCountRef = useRef(0);
   const hasRedirectedRef = useRef(false);
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good Morning 👋" : hour < 17 ? "Good Afternoon 👋" : "Good Evening 👋";
+  const greeting = ar
+    ? hour < 12
+      ? "صباح الخير 👋"
+      : "مساء الخير 👋"
+    : hour < 12
+    ? "Good Morning 👋"
+    : hour < 17
+    ? "Good Afternoon 👋"
+    : "Good Evening 👋";
+
+  const statusTitle =
+    statusMode === "analyzing"
+      ? ar
+        ? "جارٍ تحليل الوجه..."
+        : "Analyzing Face..."
+      : statusMode === "matched" && result?.matchedChild
+      ? ar
+        ? `أهلاً بك يا ${childName(result.matchedChild.name, "ar-SA", result.matchedChild.nameAr)}!`
+        : `Welcome, ${result.matchedChild.name}!`
+      : statusMode === "newFace"
+      ? ar
+        ? "تم اكتشاف وجه جديد!"
+        : "New Face Detected!"
+      : ar
+      ? "جارٍ مسح الوجه..."
+      : "Scanning Face...";
+
+  const statusSub =
+    statusMode === "analyzing"
+      ? ar
+        ? "جارٍ التحقق من بصمة الوجه..."
+        : "Checking face biometrics..."
+      : statusMode === "matched" && result
+      ? ar
+        ? `تطابق ${Math.round(result.confidence * 100)}% • جارٍ تحميل الخطة التعليمية...`
+        : `${Math.round(result.confidence * 100)}% Match • Loading learning plan...`
+      : statusMode === "newFace"
+      ? ar
+        ? "جارٍ فتح إعداد ملف الطفل..."
+        : "Opening child profile setup..."
+      : statusMode === "error"
+      ? ar
+        ? "جارٍ فحص الوجه..."
+        : "Checking face..."
+      : ar
+      ? "انظر مباشرة إلى الكاميرا"
+      : "Look directly at the camera";
 
   useEffect(() => {
     loadProfiles().then((list) => {
@@ -98,8 +148,7 @@ export default function FaceAuthScreen({
     }
     isProcessingRef.current = true;
     setAnalyzing(true);
-    setStatusTitle("Analyzing Face...");
-    setStatusSub("Checking face biometrics...");
+    setStatusMode("analyzing");
 
     try {
       // 100% On-Device mathematical feature vector matching via faceEngine (Threshold = 0.78)
@@ -112,13 +161,12 @@ export default function FaceAuthScreen({
           matchedChild: match.child,
           confidence: match.score,
         });
-        setStatusTitle(`Welcome, ${match.child.name}!`);
-        setStatusSub(`${Math.round(match.score * 100)}% Match • Loading learning plan...`);
+        setStatusMode("matched");
 
         // Spoken audio feedback on successful recognition
         speak(
           settings.language === "ar-SA"
-            ? `أهلاً بك يا ${match.child.name}! جارٍ تحميل خطتك التعليمية.`
+            ? `أهلاً بك يا ${childName(match.child.name, "ar-SA", match.child.nameAr)}! جارٍ تحميل خطتك التعليمية.`
             : `Welcome back, ${match.child.name}! Loading your learning plan.`,
           settings.language || "en-US",
           true
@@ -133,8 +181,7 @@ export default function FaceAuthScreen({
         // Face detected, but does not match any enrolled child profile -> DIRECT REDIRECT to Add Child
         hasRedirectedRef.current = true;
         unrecogCountRef.current = 0;
-        setStatusTitle("New Face Detected!");
-        setStatusSub("Opening child profile setup...");
+        setStatusMode("newFace");
 
         speak(
           settings.language === "ar-SA"
@@ -153,7 +200,7 @@ export default function FaceAuthScreen({
       }
     } catch (err) {
       console.warn("[FaceAuth] Error matching:", err);
-      setStatusSub("Checking face...");
+      setStatusMode("error");
     } finally {
       setAnalyzing(false);
       // Keep isProcessingRef true if redirected to stop any in-flight background probes
@@ -170,7 +217,7 @@ export default function FaceAuthScreen({
 
     speak(
       settings.language === "ar-SA"
-        ? `تم حفظ ملف ${saved.name} بنجاح! مرحباً بك في بلوم ليرن.`
+        ? `تم حفظ ملف ${childName(saved.name, "ar-SA", saved.nameAr)} بنجاح! مرحباً بك في بلوم ليرن.`
         : `Child profile saved! Welcome to BloomLearn, ${saved.name}!`,
       settings.language || "en-US",
       true
@@ -198,24 +245,20 @@ export default function FaceAuthScreen({
     <View style={[styles.ring, isTablet && styles.ringTablet]}>
       <FaceScannerView
         circular={true}
-        size={isLargeTablet ? 300 : isTablet ? 260 : 220}
+        size={isLargeTablet ? 300 : isTablet ? 260 : phoneScan}
         autoScan={!showAddModal && !result?.recognized && !analyzing && !hasRedirectedRef.current}
         isScanning={analyzing}
         onCaptureVector={handleProbeVector}
       />
-      <View pointerEvents="none" style={[styles.corner, styles.cornerTL]} />
-      <View pointerEvents="none" style={[styles.corner, styles.cornerTR]} />
-      <View pointerEvents="none" style={[styles.corner, styles.cornerBL]} />
-      <View pointerEvents="none" style={[styles.corner, styles.cornerBR]} />
     </View>
   );
 
   const status = (
-    <View style={[styles.statusCard, isTablet && styles.statusCardTablet]}>
-      <View style={[styles.statusIconBadge, isTablet && styles.statusIconBadgeTablet, result?.recognized && styles.statusIconBadgeSuccess]}>
+    <View style={[styles.statusCard, isTablet && styles.statusCardTablet, short && { paddingVertical: 10 }]}>
+      <View style={[styles.statusIconBadge, isTablet && styles.statusIconBadgeTablet, short && styles.statusIconBadgeShort, result?.recognized && styles.statusIconBadgeSuccess]}>
         <Ionicons
           name={result?.recognized ? "checkmark-circle" : "scan-outline"}
-          size={isTablet ? 46 : 26}
+          size={isTablet ? 46 : short ? 20 : 26}
           color={result?.recognized ? F.green : F.blue}
         />
       </View>
@@ -233,7 +276,7 @@ export default function FaceAuthScreen({
         style={({ pressed }) => [styles.primaryActionBtn, isTablet && styles.primaryActionBtnTablet, pressed && { opacity: 0.9 }]}
       >
         <Ionicons name="person-add" size={isTablet ? 22 : 19} color="white" />
-        <Text style={[styles.primaryActionText, isTablet && { fontSize: 18 }]}>Add a Child</Text>
+        <Text style={[styles.primaryActionText, isTablet && { fontSize: 18 }]}>{ar ? "إضافة طفل" : "Add a Child"}</Text>
       </Pressable>
       {onOpenParentSettings && (
         <Pressable
@@ -241,7 +284,9 @@ export default function FaceAuthScreen({
           style={({ pressed }) => [styles.parentLinkBtn, isTablet && styles.parentLinkBtnTablet, pressed && { opacity: 0.85 }]}
         >
           <Ionicons name="lock-closed-outline" size={isTablet ? 18 : 16} color={F.navy} />
-          <Text style={[styles.parentLinkText, isTablet && { fontSize: 15.5 }]}>Parent & Doctor Settings</Text>
+          <Text style={[styles.parentLinkText, isTablet && { fontSize: 15.5 }]}>
+            {ar ? "إعدادات الأهل والطبيب" : "Parent & Doctor Settings"}
+          </Text>
         </Pressable>
       )}
     </View>
@@ -285,9 +330,9 @@ export default function FaceAuthScreen({
               </View>
             </View>
           ) : (
-            <View style={styles.phoneCard}>
-              <View style={styles.header}>
-                <Logo size={50} />
+            <View style={[styles.phoneCard, short && { gap: 10 }]}>
+              <View style={[styles.header, short && { gap: 2 }]}>
+                <Logo size={short ? 40 : 50} />
                 {brand(true)}
                 <Text style={styles.greeting}>{greeting}</Text>
               </View>
@@ -308,8 +353,7 @@ export default function FaceAuthScreen({
           setShowAddModal(false);
           setUnrecognizedFace(null);
           unrecogCountRef.current = 0;
-          setStatusTitle("Scanning Face...");
-          setStatusSub("Look directly at the camera");
+          setStatusMode("scanning");
           setTimeout(() => {
             hasRedirectedRef.current = false;
             isProcessingRef.current = false;
@@ -338,7 +382,7 @@ const CORNER = 26;
 
 const styles = StyleSheet.create({
   background: { flex: 1, backgroundColor: F.page, overflow: "hidden" },
-  container: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28, alignItems: "center", flexGrow: 1, justifyContent: "center" },
+  container: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 20, alignItems: "center", flexGrow: 1, justifyContent: "center" },
   containerTablet: { paddingHorizontal: 32, paddingVertical: 20 },
   topBar: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 28, paddingTop: 14 },
   brandPill: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: F.card, paddingVertical: 8, paddingLeft: 10, paddingRight: 18, borderRadius: 30, ...shadow },
@@ -363,6 +407,7 @@ const styles = StyleSheet.create({
   statusCardTablet: { backgroundColor: "transparent", borderWidth: 0, shadowOpacity: 0, elevation: 0, paddingVertical: 0 },
   statusIconBadge: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#e2eefd", alignItems: "center", justifyContent: "center", marginBottom: 6 },
   statusIconBadgeTablet: { width: 96, height: 96, borderRadius: 48, backgroundColor: "#d9f5ec", marginBottom: 14 },
+  statusIconBadgeShort: { width: 34, height: 34, borderRadius: 17, marginBottom: 2 },
   statusIconBadgeSuccess: { backgroundColor: "#dcfce7" },
   statusTitle: { fontSize: 20, fontWeight: "900", color: F.navy, textAlign: "center" },
   statusTitleTablet: { fontSize: 30 },

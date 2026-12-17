@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEventListener } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { colors } from "../theme";
+import { useSettings } from "../context/SettingsContext";
 
 /**
  * A lesson's clip in the picture box. It starts by itself as soon as it has
@@ -23,6 +24,7 @@ export default function LessonVideo({
     p.loop = true;
     p.timeUpdateEventInterval = 0.25;
   });
+  const ar = useSettings().settings.language === "ar-SA";
   const [needsTap, setNeedsTap] = useState(false);
   const started = useRef(false);
 
@@ -62,9 +64,9 @@ export default function LessonVideo({
     <View style={styles.box}>
       <VideoView player={player} style={styles.video} contentFit="contain" nativeControls />
       {needsTap && (
-        <Pressable onPress={soundOn} style={styles.soundBtn} accessibilityRole="button" accessibilityLabel="Tap for sound">
+        <Pressable onPress={soundOn} style={styles.soundBtn} accessibilityRole="button" accessibilityLabel={ar ? "اضغط لتشغيل الصوت" : "Tap for sound"}>
           <Ionicons name="volume-high" size={22} color="white" />
-          <Text style={styles.soundText}>Tap for sound</Text>
+          <Text style={styles.soundText}>{ar ? "اضغط لتشغيل الصوت" : "Tap for sound"}</Text>
         </Pressable>
       )}
     </View>

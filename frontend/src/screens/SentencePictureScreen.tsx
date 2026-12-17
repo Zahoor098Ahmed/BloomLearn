@@ -79,6 +79,8 @@ import { parseMath, parseWordProblem, storyWithoutQuestion, sumStory } from "../
 import { getActiveProfile } from "../modules/childProfiles";
 import { snapToLesson } from "../modules/voiceMatch";
 import { colors, radius, type } from "../theme";
+import BlueBackdrop from "../components/BlueBackdrop";
+import { childName } from "../modules/planText";
 
 interface Props {
   /** Sentence to start with (from Home). */
@@ -97,6 +99,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
   const { isTablet, height } = useResponsive();
   const { settings } = useSettings();
   const lang = settings.language;
+  const ar = lang === "ar-SA";
   const tt = (k: TKey) => t(k, lang);
 
   // School chapter mode (defaults to English Grade 1 Prepositions)
@@ -637,32 +640,14 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
       </Pressable>
       <Pressable onPress={() => setPickerOpen(true)} style={styles.buildReset}>
         <Ionicons name="book-outline" size={16} color={colors.forestDark} />
-        <Text style={styles.buildToggleText}>Switch Chapter</Text>
+        <Text style={styles.buildToggleText}>{ar ? "تغيير الفصل" : "Switch Chapter"}</Text>
       </Pressable>
     </View>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: L.page }}>
-      {/* soft waves and leaves behind the lesson (big screens only) */}
-      {isTablet && (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-            <Defs>
-              <SvgGradient id="lsWave" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#38c98a" />
-                <Stop offset="1" stopColor="#1f7fd6" />
-              </SvgGradient>
-            </Defs>
-            <Path d="M0 0 L100 0 L100 7 C 80 13, 62 2, 40 8 C 22 13, 10 6, 0 9 Z" fill="#ffffff" opacity="0.55" />
-            <Path d="M0 0 L100 0 L100 3 C 78 8, 60 -1, 38 4 C 20 8, 8 2, 0 5 Z" fill="#dbe8f8" opacity="0.6" />
-            <Path d="M66 100 C 76 93, 86 96, 100 84 L100 100 Z" fill="url(#lsWave)" opacity="0.85" />
-            <Path d="M74 100 C 84 95, 92 97, 100 91 L100 100 Z" fill="#ffffff" opacity="0.25" />
-          </Svg>
-          <Image source={HERB_PIC} style={styles.leafTop} resizeMode="contain" />
-          <Image source={HERB_PIC} style={styles.leafBottom} resizeMode="contain" />
-        </View>
-      )}
+    <View style={{ flex: 1, backgroundColor: L.page, overflow: "hidden" }}>
+      <BlueBackdrop />
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
         <View style={[styles.header, isTablet && styles.headerTablet, !isTablet && styles.headerPhoneBar]}>
           {/* a phone has two rows (buttons, then the title) so the title keeps its width;
@@ -682,7 +667,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
                 />
                 {isTablet && (
                   <Text style={styles.childHeaderPillText} numberOfLines={1}>
-                    {getActiveProfile()!.name.split(" ")[0]}
+                    {childName(getActiveProfile()!.name, lang, getActiveProfile()!.nameAr).split(" ")[0]}
                   </Text>
                 )}
               </View>
@@ -698,7 +683,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
         <ScrollView contentContainerStyle={[styles.body, isTablet && styles.bodyTablet]} keyboardShouldPersistTaps="handled" scrollEnabled={!isTablet || !currentVideo}>
           <View style={[styles.learningLayout, isTablet && styles.learningLayoutTablet]}>
           <View style={[styles.pictureColumn, isTablet && styles.pictureColumnTablet]}>
-          <View style={[styles.stageWrap, isTablet && styles.stageWrapTablet]}>
+          <View style={[styles.stageWrap, isTablet && styles.stageWrapTablet, isTablet && currentVideo ? { maxWidth: Math.max(360, Math.min(620, Math.round(((height - 400) * 16) / 9))) } : null]}>
             {!picked && !text.trim() ? (
               // a chapter just opened: nothing is drawn until a lesson is tapped
               <View style={[styles.pickStage, isTablet && styles.pickStageTablet]}>
@@ -727,7 +712,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
               <Pressable
                 onPress={() => setZoomModalOpen(true)}
                 style={styles.stageImgPressable}
-                accessibilityLabel="Tap to zoom picture"
+                accessibilityLabel={ar ? "اضغط لتكبير الصورة" : "Tap to zoom picture"}
               >
                 <Image
                   source={{ uri: img.uri }}
@@ -746,7 +731,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
                 />
                 <View style={styles.zoomTapHint}>
                   <Ionicons name="scan-outline" size={13} color="white" />
-                  <Text style={styles.zoomTapHintText}>Tap to Zoom</Text>
+                  <Text style={styles.zoomTapHintText}>{ar ? "اضغط للتكبير" : "Tap to Zoom"}</Text>
                 </View>
               </Pressable>
             ) : math ? (
@@ -831,10 +816,10 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
           )}
 
           {/* the picture tools, typing box and mic are gone from lessons; these two stay, over the lesson list */}
-          {startOverRow}
+          {!isTablet && startOverRow}
           </View>
 
-          <LessonPanel tablet={isTablet} maxHeight={Math.max(300, Math.min(560, height - 220))}>
+          <LessonPanel tablet={isTablet} top={startOverRow} maxHeight={Math.max(220, Math.min(520, height - 300))}>
           {course ? (
             <>
               <View style={styles.listHead}>
@@ -892,7 +877,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
                                     style={({ pressed }) => [styles.watchBtn, on && styles.watchBtnOn, pressed && { opacity: 0.9 }]}
                                   >
                                     <Ionicons name={clip ? "play" : "book-outline"} size={15} color="white" />
-                                    <Text style={styles.watchText}>{on ? "Now playing" : clip ? "Watch Video" : "Open lesson"}</Text>
+                                    <Text style={styles.watchText}>{on ? (ar ? "يُعرض الآن" : "Now playing") : clip ? (ar ? "شاهد الفيديو" : "Watch Video") : ar ? "افتح الدرس" : "Open lesson"}</Text>
                                   </Pressable>
                                 </View>
                               </View>
@@ -930,7 +915,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
                           {lessonVideo(l.id) && (
                             <View style={styles.videoBadge}>
                               <Ionicons name="videocam" size={12} color={L.green} />
-                              <Text style={styles.videoBadgeText}>Video</Text>
+                              <Text style={styles.videoBadgeText}>{ar ? "فيديو" : "Video"}</Text>
                             </View>
                           )}
                         </View>
@@ -986,8 +971,8 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
           <View style={[styles.modalSheet, isTablet && styles.modalSheetTablet]}>
             <View style={styles.modalHeader}>
               <View>
-                <Text style={styles.modalTitle}>Choose Subject & Chapter</Text>
-                <Text style={styles.modalSub}>Select any subject, grade, or topic to learn</Text>
+                <Text style={styles.modalTitle}>{ar ? "اختر المادة والفصل" : "Choose Subject & Chapter"}</Text>
+                <Text style={styles.modalSub}>{ar ? "اختر أي مادة أو صف أو موضوع للتعلّم" : "Select any subject, grade, or topic to learn"}</Text>
               </View>
               <Pressable onPress={() => setPickerOpen(false)} style={styles.modalCloseBtn} hitSlop={10}>
                 <Ionicons name="close" size={22} color={colors.textDark} />
@@ -996,7 +981,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalScroll}>
               {/* Subject tabs */}
-              <Text style={[type.eyebrow, { marginBottom: 8 }]}>Subject</Text>
+              <Text style={[type.eyebrow, { marginBottom: 8 }]}>{ar ? "المادة" : "Subject"}</Text>
               <View style={styles.modalSubjectRow}>
                 {SUBJECT_LIST.map((s) => {
                   const on = s.id === pickerSubjectId;
@@ -1015,7 +1000,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
               </View>
 
               {/* Grade picker */}
-              <Text style={[type.eyebrow, { marginTop: 14, marginBottom: 8 }]}>Grade</Text>
+              <Text style={[type.eyebrow, { marginTop: 14, marginBottom: 8 }]}>{ar ? "الصف" : "Grade"}</Text>
               <View style={styles.modalGradeRow}>
                 {GRADES.map((g) => {
                   const on = g === pickerGrade;
@@ -1028,7 +1013,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
                       style={[styles.modalGradeChip, on && styles.modalGradeChipOn]}
                     >
                       <Text style={[styles.modalGradeChipText, on && { color: "white" }, !has && !on && { color: colors.textLight }]}>
-                        Grade {g}
+                        {ar ? `الصف ${g}` : `Grade ${g}`}
                       </Text>
                     </Pressable>
                   );
@@ -1036,14 +1021,14 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
               </View>
 
               {/* Chapters list */}
-              <Text style={[type.eyebrow, { marginTop: 14, marginBottom: 8 }]}>Chapters</Text>
+              <Text style={[type.eyebrow, { marginTop: 14, marginBottom: 8 }]}>{ar ? "الفصول" : "Chapters"}</Text>
               {(() => {
                 const sub = SUBJECT_LIST.find((s) => s.id === pickerSubjectId) || course.subject;
                 const chs = chaptersFor(sub, pickerGrade);
                 if (!chs.length) {
                   return (
                     <View style={styles.modalEmpty}>
-                      <Text style={styles.modalEmptyText}>No chapters available for Grade {pickerGrade} in this subject.</Text>
+                      <Text style={styles.modalEmptyText}>{ar ? `لا توجد فصول للصف ${pickerGrade} في هذه المادة.` : `No chapters available for Grade ${pickerGrade} in this subject.`}</Text>
                     </View>
                   );
                 }
@@ -1112,7 +1097,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
                 onPress={() => setZoomModalOpen(false)}
                 style={styles.zoomCloseBtn}
                 hitSlop={15}
-                accessibilityLabel="Close full screen view"
+                accessibilityLabel={ar ? "إغلاق العرض الكامل" : "Close full screen view"}
               >
                 <Ionicons name="close" size={26} color="white" />
               </Pressable>
@@ -1138,7 +1123,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
                 accessibilityLabel="Listen"
               >
                 <Ionicons name="volume-high" size={20} color="white" />
-                <Text style={styles.zoomModalSpeakText}>Listen</Text>
+                <Text style={styles.zoomModalSpeakText}>{ar ? "استمع" : "Listen"}</Text>
               </Pressable>
             </View>
           </SafeAreaView>
@@ -1230,17 +1215,16 @@ function Feature({ label, absentLabel, present, glyph }: { label: string; absent
   );
 }
 
-function LessonPanel({ tablet, maxHeight, children }: { tablet: boolean; maxHeight: number; children: ReactNode }) {
+function LessonPanel({ tablet, maxHeight, top, children }: { tablet: boolean; maxHeight: number; top?: ReactNode; children: ReactNode }) {
   if (!tablet) return <View style={styles.lessonColumn}>{children}</View>;
+  // a tablet: the buttons stay fixed on top, only the lesson list scrolls
   return (
-    <ScrollView
-      style={[styles.lessonColumn, styles.lessonColumnTablet, { maxHeight }]}
-      contentContainerStyle={styles.lessonColumnContent}
-      showsVerticalScrollIndicator
-      nestedScrollEnabled
-    >
-      {children}
-    </ScrollView>
+    <View style={[styles.lessonColumn, styles.lessonColumnTablet]}>
+      {top}
+      <ScrollView style={{ maxHeight }} contentContainerStyle={styles.lessonColumnContent} showsVerticalScrollIndicator nestedScrollEnabled>
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -1292,7 +1276,7 @@ const styles = StyleSheet.create({
   leafBottom: { position: "absolute", bottom: 40, right: 6, width: 150, height: 150, transform: [{ rotate: "12deg" }] },
   headerTitle: { color: L.ink, fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
   headerSub: { color: colors.textMid, fontSize: 13, marginTop: 3 },
-  body: { paddingHorizontal: 16, paddingTop: 12, gap: 14, paddingBottom: 40 },
+  body: { paddingHorizontal: 16, paddingTop: 12, gap: 14, paddingBottom: 110 },
   bodyTablet: {
     maxWidth: 1160,
     alignSelf: "center",
@@ -1574,7 +1558,7 @@ const styles = StyleSheet.create({
   },
   videoBadgeText: { fontSize: 11, fontWeight: "800", color: colors.forestDark },
   readAlong: {
-    backgroundColor: L.card,
+    backgroundColor: "rgba(255,255,255,0.9)",
     borderRadius: 18,
     borderWidth: 1,
     borderColor: L.line,
@@ -1780,7 +1764,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalSheet: {
-    backgroundColor: colors.bg,
+    backgroundColor: "#eef3fa",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingTop: 20,

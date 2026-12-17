@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
+import BlueBackdrop from "./BlueBackdrop";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { loadPasscode, hasPasscode, checkPasscode, setPasscode } from "../modules/passcode";
@@ -95,7 +96,8 @@ export default function PinGate({
   const errorText = needsCreate ? t("pgPasscodeMismatch", lang) : t("pgWrongPasscode", lang);
 
   return (
-    <View style={{ flex: 1, backgroundColor: P.page }}>
+    <View style={{ flex: 1, backgroundColor: P.page , overflow: "hidden" }}>
+      <BlueBackdrop />
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         {/* app bar: back, and what this lock guards */}
         <View style={styles.bar}>

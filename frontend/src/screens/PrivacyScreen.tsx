@@ -6,6 +6,7 @@ import { t, type TKey } from "../modules/i18n";
 import TopBar from "../components/TopBar";
 import { colors, type } from "../theme";
 import { useResponsive } from "../modules/responsive";
+import BlueBackdrop, { useWaveSpace } from "../components/BlueBackdrop";
 
 interface Props {
   onBack: () => void;
@@ -20,18 +21,20 @@ const SECTIONS: { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string
 ];
 
 export default function PrivacyScreen({ onBack }: Props) {
+  const waveSpace = useWaveSpace();
   const { settings } = useSettings();
   const { isTablet } = useResponsive();
   const lang = settings.language;
   const tt = (k: TKey) => t(k, lang);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#eef3fa" }}>
+    <View style={{ flex: 1, backgroundColor: "#eef3fa", overflow: "hidden" }}>
+      <BlueBackdrop />
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <View style={[styles.pad, isTablet && styles.pageTablet]}>
           <TopBar title={tt("stPrivacyPolicy")} onBack={onBack} />
         </View>
-        <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet, { paddingBottom: waveSpace }]} showsVerticalScrollIndicator={false}>
           <View style={styles.intro}>
             <Ionicons name="shield-checkmark" size={26} color={"#1565d8"} />
             <Text style={[type.lead, { flex: 1, color: "#0b3a82" }]}>{tt("pvIntro")}</Text>

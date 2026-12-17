@@ -14,6 +14,9 @@ import { SUBJECT_LIST, GRADES, chaptersFor, chapterCount, lessonCount, label, ty
 import ProfileAvatar from "../components/ProfileAvatar";
 import RingAvatar from "../components/RingAvatar";
 import { getActiveProfile, subscribeActiveChild, type ChildProfile } from "../modules/childProfiles";
+import BlueBackdrop, { useWaveSpace } from "../components/BlueBackdrop";
+import { planAuthor, planNotes, childName } from "../modules/planText";
+import { textGlow } from "../theme";
 
 interface Props {
   onOpenTalk: (text?: string) => void;
@@ -62,6 +65,7 @@ function initials(name: string): string {
 }
 
 export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, onSwitchChild }: Props) {
+  const waveSpace = useWaveSpace();
   const { settings } = useSettings();
   const { isTablet, isLargeTablet } = useResponsive();
   const lang = settings.language;
@@ -88,7 +92,7 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
 
   const hour = new Date().getHours();
   const baseGreeting = hour < 12 ? tt("hmGoodMorning") : hour < 17 ? tt("hmGoodAfternoon") : tt("hmGoodEvening");
-  const greeting = child ? `${baseGreeting}, ${child.name.split(" ")[0]}!` : `${baseGreeting}!`;
+  const greeting = child ? `${baseGreeting}, ${childName(child.name, lang, child.nameAr).split(" ")[0]}!` : `${baseGreeting}!`;
 
   // English: "Speak. See. Learn." -> last word in green; Arabic: "تحدث. شاهد. تعلم." -> middle word in green
   const titleWords = tt("hrTitle").trim().split(/\s+/);
@@ -103,7 +107,8 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
   const photo = child?.photoUrl || child?.faceEnrollment?.photoUri;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.page }}>
+    <View style={{ flex: 1, backgroundColor: C.page, overflow: "hidden" }}>
+      <BlueBackdrop />
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
         {/* Greeting bar: stays at the top while the page scrolls under it */}
         <View style={[styles.greetWrap, wide && styles.bodyWide, wide && { paddingTop: 12 }]}>
@@ -120,13 +125,15 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
                   </Text>
                 </>
               ) : (
-                // a phone: "Good morning," small, the name big, so neither is cut off
+                // a phone: just the child's name, big (no "Good morning" line)
                 <>
-                  <Text style={styles.tagline} numberOfLines={1}>
-                    {child ? `${baseGreeting} 👋` : tt("hmTagline")}
-                  </Text>
-                  <Text style={[styles.greeting, { fontSize: 19 }]} numberOfLines={1}>
-                    {child ? `${child.name.split(" ")[0]}!` : `${baseGreeting}!`}
+                  {!child && (
+                    <Text style={styles.tagline} numberOfLines={1}>
+                      {tt("hmTagline")}
+                    </Text>
+                  )}
+                  <Text style={[styles.greeting, { fontSize: child ? 21 : 19 }]} numberOfLines={1}>
+                    {child ? `${childName(child.name, lang, child.nameAr).split(" ")[0]}!` : `${baseGreeting}!`}
                   </Text>
                 </>
               )}
@@ -137,7 +144,7 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
             </Pressable>
           </View>
         </View>
-        <ScrollView contentContainerStyle={[styles.body, wide && styles.bodyWide]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.body, wide && styles.bodyWide, { paddingBottom: waveSpace }]} showsVerticalScrollIndicator={false}>
           {/* Child + doctor plan */}
           {child && (
             <View style={[styles.duo, wide && styles.duoWide]}>
@@ -151,7 +158,7 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
                 )}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardName} numberOfLines={1}>
-                    {child.name}
+                    {childName(child.name, lang, child.nameAr)}
                   </Text>
                   <Text style={styles.cardMeta} numberOfLines={1}>
                     {rtl
@@ -178,10 +185,10 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardName} numberOfLines={1}>
-                      {child.prescription.prescribedBy || (rtl ? "خطة الطبيب" : "Doctor's plan")}
+                      {planAuthor(child.prescription.prescribedBy, settings.language)}
                     </Text>
                     <Text style={styles.rxNotes} numberOfLines={2}>
-                      {child.prescription.notes}
+                      {planNotes(child.prescription.notes, settings.language)}
                     </Text>
                   </View>
                   <View style={styles.targetPill}>
@@ -372,7 +379,7 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
           </View>
 
           <View style={styles.localRow}>
-            <Ionicons name="lock-closed-outline" size={14} color={C.soft} />
+            <Ionicons name="lock-closed-outline" size={14} color={C.navy} style={textGlow} />
             <Text style={styles.localText}>{tt("hmLocal")}</Text>
           </View>
         </ScrollView>
@@ -494,8 +501,8 @@ const styles = StyleSheet.create({
   noticeIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#fdf1d6" },
 
   sectionRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 6, marginHorizontal: 4 },
-  sectionTitle: { fontSize: 14, fontWeight: "900", color: C.navy, letterSpacing: 0.8 },
-  sectionNote: { fontSize: 12, fontWeight: "700", color: C.soft, letterSpacing: 0.4 },
+  sectionTitle: { fontSize: 14, fontWeight: "900", color: C.navy, letterSpacing: 0.8, ...textGlow },
+  sectionNote: { fontSize: 12, fontWeight: "700", color: "#33476b", letterSpacing: 0.4, ...textGlow },
 
   grid: { gap: 14 },
   gridWide: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
@@ -518,6 +525,7 @@ const styles = StyleSheet.create({
   fill: { height: "100%", borderRadius: 3 },
   subjectCount: { fontSize: 12.5, color: C.mid, marginTop: 8, fontWeight: "600" },
 
-  localRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 6 },
-  localText: { fontSize: 12.5, color: C.soft },
+  // no box: the text keeps its colour and a white glow keeps it clear over the waves
+  localRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 10, marginBottom: 8 },
+  localText: { fontSize: 12.5, fontWeight: "700", color: C.navy, ...textGlow },
 });

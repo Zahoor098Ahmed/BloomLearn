@@ -7,6 +7,7 @@ import TopBar from "../components/TopBar";
 import Group, { Row } from "../components/Group";
 import { colors } from "../theme";
 import { useResponsive } from "../modules/responsive";
+import BlueBackdrop, { useWaveSpace } from "../components/BlueBackdrop";
 
 interface Props {
   onBack: () => void;
@@ -23,18 +24,20 @@ const STEPS: { icon: keyof typeof Ionicons.glyphMap; title: TKey; body: TKey; ti
 const EXAMPLE_KEYS: TKey[] = ["spExample1", "spExample2", "spExample3", "spExample4", "spExample5"];
 
 export default function HelpScreen({ onBack, onOpenTalk }: Props) {
+  const waveSpace = useWaveSpace();
   const { settings } = useSettings();
   const { isTablet } = useResponsive();
   const lang = settings.language;
   const tt = (k: TKey) => t(k, lang);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#eef3fa" }}>
+    <View style={{ flex: 1, backgroundColor: "#eef3fa", overflow: "hidden" }}>
+      <BlueBackdrop />
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <View style={[styles.pad, isTablet && styles.pageTablet]}>
           <TopBar title={tt("hpTitle")} onBack={onBack} />
         </View>
-        <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet, { paddingBottom: waveSpace }]} showsVerticalScrollIndicator={false}>
           <Group title={tt("hpSub")}>
             {STEPS.map((s, i) => (
               <View key={s.title} style={styles.step}>

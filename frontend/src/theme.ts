@@ -1,6 +1,6 @@
 export const colors = {
   // Base
-  bg: "#f4f7f5",
+  bg: "#eef3fa",
   card: "#ffffff",
   cardMuted: "#edf2ef",
   border: "#e1e9e4",
@@ -56,3 +56,13 @@ export const type = {
   /** Small label under a number. */
   statLabel: { fontSize: 12, fontWeight: "600" as const, color: "#68766f" },
 };
+
+/**
+ * A soft white glow around text that sits straight on the page (not in a card),
+ * so it stays clear where the coloured waves pass behind it.
+ */
+export const textGlow = {
+  textShadowColor: "rgba(255,255,255,0.95)",
+  textShadowOffset: { width: 0, height: 0 },
+  textShadowRadius: 10,
+} as const;

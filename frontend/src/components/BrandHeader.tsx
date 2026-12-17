@@ -6,6 +6,7 @@ import { getActiveProfile } from "../modules/childProfiles";
 import Logo from "./Logo";
 import LanguageToggle from "./LanguageToggle";
 import RingAvatar from "./RingAvatar";
+import { childName } from "../modules/planText";
 
 const B = { card: "#ffffff", ink: "#0f1f3d", mid: "#5b6b86", navy: "#0b3a82", blue: "#1565d8", green: "#16a34a" };
 
@@ -52,7 +53,7 @@ export default function BrandHeader({
         <View style={styles.childPill}>
           <RingAvatar uri={child.photoUrl || child.faceEnrollment?.photoUri} emoji={child.avatarIcon} size={30} />
           <Text style={styles.childName} numberOfLines={1}>
-            {child.name.split(" ")[0]}
+            {childName(child.name, settings.language, child.nameAr).split(" ")[0]}
           </Text>
         </View>
       )}

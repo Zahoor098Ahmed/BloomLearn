@@ -1,7 +1,7 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, type } from "../theme";
+import { colors, type, textGlow } from "../theme";
 import { useResponsive } from "../modules/responsive";
 
 /**
@@ -27,15 +27,16 @@ export default function Group({
       <View style={styles.card}>
         {!!title && (
           <View style={styles.titleRow}>
-            {icon && <Ionicons name={icon} size={20} color={B.blue} />}
-            <Text style={[type.eyebrow, styles.title]}>{title}</Text>
+            {icon && <Ionicons name={icon} size={isTablet ? 20 : 24} color={B.blue} />}
+            <Text style={[type.eyebrow, styles.title, !isTablet && styles.titlePhone]}>{title}</Text>
           </View>
         )}
         {rows.map((row, i) => {
           const isRow = isValidElement(row) && row.type === Row;
           if (!isTablet && isRow) {
+            const soft = !!(row.props as { soft?: boolean }).soft;
             return (
-              <View key={i} style={styles.pill}>
+              <View key={i} style={[styles.pill, soft && styles.pillSoft]}>
                 {row}
               </View>
             );
@@ -79,15 +80,17 @@ export function Row({
   soft?: boolean;
   onPress?: () => void;
 }) {
+  const { isTablet } = useResponsive();
+  const phone = !isTablet;
   const body = (
     <>
       {leading ?? (
-        <View style={[styles.icon, { backgroundColor: danger ? colors.pink : bg }]}>
-          <Ionicons name={icon} size={19} color={danger ? colors.danger : tint} />
+        <View style={[styles.icon, phone && styles.iconPhone, { backgroundColor: danger ? colors.pink : bg }]}>
+          <Ionicons name={icon} size={phone ? 24 : 19} color={danger ? colors.danger : tint} />
         </View>
       )}
       <View style={{ flex: 1 }}>
-        <Text style={[styles.label, danger && { color: colors.danger }]}>{label}</Text>
+        <Text style={[styles.label, phone && styles.labelPhone, danger && { color: colors.danger }]}>{label}</Text>
         {!!detail && <Text style={styles.detail}>{detail}</Text>}
       </View>
       {trailing}
@@ -122,20 +125,24 @@ const styles = StyleSheet.create({
   },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 9, paddingTop: 16, paddingBottom: 8, paddingHorizontal: 16 },
   title: { color: B.navy, fontSize: 14.5, fontWeight: "900", letterSpacing: 0.5 },
+  titlePhone: { fontSize: 17, letterSpacing: 0.3 },
   divider: { borderTopWidth: 1, borderTopColor: B.divider },
   pill: {
-    backgroundColor: "#f7faff",
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "#e6eefb",
-    marginHorizontal: 10,
-    marginBottom: 8,
+    backgroundColor: "#f9fbff",
+    borderRadius: 26,
+    borderWidth: 1.5,
+    borderColor: "#e1ebf8",
+    marginHorizontal: 12,
+    marginBottom: 10,
     overflow: "hidden",
   },
-  note: { fontSize: 12.5, color: B.mid, lineHeight: 18, marginTop: 8, marginHorizontal: 6 },
+  pillSoft: { backgroundColor: "#e6f0fd", borderColor: "#c6daf6", borderRadius: 32, marginTop: 4 },
+  note: { fontSize: 12.5, color: "#33476b", lineHeight: 18, marginTop: 8, marginHorizontal: 6, ...textGlow },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
   soft: { backgroundColor: "#e9f1fd" },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 16, fontWeight: "800", color: B.navy },
+  labelPhone: { fontSize: 17, fontWeight: "700" },
+  iconPhone: { width: 52, height: 52, borderRadius: 26 },
   detail: { fontSize: 12.5, color: B.mid, marginTop: 2, lineHeight: 17 },
 });
