@@ -28,7 +28,7 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#2d5f4f"
+        "backgroundColor": "#ffffff"
       }
     },
     "plugins": [
@@ -53,9 +53,9 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#2d5f4f"
+          "backgroundColor": "#ffffff"
         }
       ]
     ],
@@ -71,3 +71,4 @@
     "owner": "developer_32"
   }
 }
+

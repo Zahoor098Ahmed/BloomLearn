@@ -14,8 +14,8 @@ interface Props {
 export default function ProfileAvatar({
   uri,
   size,
-  backgroundColor = colors.forestLight,
-  iconColor = colors.forest,
+  backgroundColor = "#e2eefd",
+  iconColor = "#1565d8",
   borderColor = colors.border,
   borderWidth = 1,
 }: Props) {

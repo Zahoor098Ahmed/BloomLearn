@@ -29,7 +29,7 @@ export default function HelpScreen({ onBack, onOpenTalk }: Props) {
   const tt = (k: TKey) => t(k, lang);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: "#eef3fa" }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <View style={[styles.pad, isTablet && styles.pageTablet]}>
           <TopBar title={tt("hpTitle")} onBack={onBack} />
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     gap: 10,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     borderRadius: 16,
     paddingVertical: 16,
   },

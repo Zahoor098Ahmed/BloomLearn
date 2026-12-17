@@ -27,13 +27,13 @@ export default function TabBar({ active, onChange }: TabBarProps) {
   return (
     <View style={[
       styles.bar,
-      isTablet && styles.barTablet,
+      isTablet ? active === "home" && { backgroundColor: HOME_BG } : styles.barPhone,
       { paddingBottom: Math.max(insets.bottom, isTablet ? 12 : 8) },
     ]}>
-      <View style={[styles.inner, isTablet && styles.innerTablet]}>
+      <View style={[styles.inner, isTablet ? styles.innerTablet : styles.innerPhone]}>
         {TABS.map((tab) => {
           const on = active === tab.key;
-          const tint = on ? colors.forest : colors.textLight;
+          const tint = on ? "#ffffff" : "#5b6b86";
           return (
             <Pressable
               key={tab.key}
@@ -56,25 +56,41 @@ export default function TabBar({ active, onChange }: TabBarProps) {
   );
 }
 
+// the page behind the bar on Home (see HomeScreen's own blue look)
+const HOME_BG = "#eef3fa";
+
 const styles = StyleSheet.create({
-  bar: { backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8, width: "100%" },
-  barTablet: { backgroundColor: colors.bg, borderTopWidth: 0, paddingHorizontal: 16, paddingTop: 8 },
-  inner: { flexDirection: "row", width: "100%" },
-  innerTablet: {
+  // a floating white pill; the chosen tab is filled blue
+  bar: { backgroundColor: colors.bg, paddingHorizontal: 14, paddingTop: 6, width: "100%" },
+  inner: {
+    flexDirection: "row",
     width: "100%",
-    maxWidth: 720,
+    maxWidth: 520,
     alignSelf: "center",
     backgroundColor: colors.card,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 20,
-    padding: 7,
+    borderColor: "#e3eaf5",
+    padding: 6,
     gap: 6,
-    shadowColor: "#173A2F",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.07,
-    shadowRadius: 9,
-    elevation: 3,
+    shadowColor: "#0b3a82",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 6,
+  },
+  innerTablet: { maxWidth: 560 },
+  // a phone: a bar from edge to edge at the very bottom, like a native app
+  barPhone: { backgroundColor: colors.card, paddingHorizontal: 0, paddingTop: 0, borderTopWidth: 1, borderTopColor: "#e3eaf5" },
+  innerPhone: {
+    maxWidth: undefined,
+    borderRadius: 0,
+    borderWidth: 0,
+    paddingHorizontal: 10,
+    paddingTop: 7,
+    paddingBottom: 0,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   touchTarget: { flex: 1, alignItems: "center", justifyContent: "center" },
   item: {
@@ -84,10 +100,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    borderRadius: 14,
+    borderRadius: 18,
     paddingHorizontal: 8,
   },
   labelTablet: { fontSize: 14 },
-  itemActive: { backgroundColor: colors.forestLight },
+  itemActive: { backgroundColor: "#0d4fa8" },
   label: { fontSize: 12, letterSpacing: 0.1 },
 });

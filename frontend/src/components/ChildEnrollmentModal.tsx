@@ -31,6 +31,7 @@ import {
 import { useSettings } from "../context/SettingsContext";
 import { speak } from "../modules/tts";
 import { useResponsive } from "../modules/responsive";
+import BlueBackdrop from "./BlueBackdrop";
 import ProfileAvatar from "./ProfileAvatar";
 
 interface Props {
@@ -346,6 +347,7 @@ export default function ChildEnrollmentModal({
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={styles.sheetContainer} edges={["top", "bottom"]}>
+        <BlueBackdrop />
         {/* Top bar: close / back · title · next / save */}
         <View style={[styles.header, isLargeTablet && styles.headerWide]}>
           {step === "camera" ? (
@@ -422,7 +424,7 @@ export default function ChildEnrollmentModal({
             {/* Child profile: a live preview, then avatar, name, age and daily goal */}
             <View style={[styles.card, isLargeTablet && styles.profileCardWide]}>
               <View style={styles.hero}>
-                <ProfileAvatar uri={lastPhoto} size={72} backgroundColor={colors.card} borderColor={colors.forest} borderWidth={3} />
+                <ProfileAvatar uri={lastPhoto} size={72} backgroundColor={colors.card} borderColor={"#1565d8"} borderWidth={3} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.heroName} numberOfLines={1}>
                     {name.trim() || "New child"}
@@ -435,7 +437,7 @@ export default function ChildEnrollmentModal({
 
               <View style={styles.photoNotice}>
                 <View style={styles.photoNoticeIcon}>
-                  <Ionicons name={lastPhoto ? "checkmark" : "camera-outline"} size={19} color={colors.forest} />
+                  <Ionicons name={lastPhoto ? "checkmark" : "camera-outline"} size={19} color={"#1565d8"} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.photoNoticeTitle}>{lastPhoto ? "Real profile photo ready" : "Use your child's real photo"}</Text>
@@ -477,7 +479,7 @@ export default function ChildEnrollmentModal({
             <View style={[styles.card, isLargeTablet && styles.planCardWide]}>
               <View style={styles.sectionHead}>
                 <View style={styles.sectionIcon}>
-                  <Ionicons name="medkit" size={18} color={colors.forest} />
+                  <Ionicons name="medkit" size={18} color={"#1565d8"} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.sectionTitle}>Doctor / therapist plan</Text>
@@ -485,7 +487,7 @@ export default function ChildEnrollmentModal({
                 </View>
               </View>
               <View style={styles.privacyPill}>
-                <Ionicons name="lock-closed" size={12} color={colors.forestDark} />
+                <Ionicons name="lock-closed" size={12} color={"#0b3a82"} />
                 <Text style={styles.privacyPillText}>Private to this child · siblings don't see it</Text>
               </View>
 
@@ -529,13 +531,13 @@ export default function ChildEnrollmentModal({
                       accessibilityState={{ checked }}
                     >
                       <View style={[styles.subjectIcon, checked && styles.subjectIconOn]}>
-                        <Ionicons name={icon} size={20} color={checked ? "white" : colors.forest} />
+                        <Ionicons name={icon} size={20} color={checked ? "white" : "#1565d8"} />
                       </View>
-                      <Text style={[styles.subjectName, checked && { color: colors.forestDark }]}>{s.title.en}</Text>
+                      <Text style={[styles.subjectName, checked && { color: "#0b3a82" }]}>{s.title.en}</Text>
                       <Ionicons
                         name={checked ? "checkmark-circle" : "ellipse-outline"}
                         size={18}
-                        color={checked ? colors.forest : colors.textLight}
+                        color={checked ? "#1565d8" : colors.textLight}
                         style={styles.subjectCheck}
                       />
                     </Pressable>
@@ -638,7 +640,7 @@ export default function ChildEnrollmentModal({
               {lastPhoto && !isRetaking && samples.length > 0 ? (
                 <View style={{ alignItems: "center", gap: 12, marginTop: 10 }}>
                   <View style={styles.verifiedCard}>
-                    <Ionicons name="shield-checkmark" size={20} color={colors.forest} />
+                    <Ionicons name="shield-checkmark" size={20} color={"#1565d8"} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.verifiedCardTitle}>Biometrics Ready for {name.trim()}</Text>
                       <Text style={styles.verifiedCardSub}>Face is unique and verified on-device.</Text>
@@ -652,7 +654,7 @@ export default function ChildEnrollmentModal({
                     }}
                     style={({ pressed }) => [styles.secondaryBtn, pressed && { opacity: 0.8 }]}
                   >
-                    <Ionicons name="camera-reverse" size={17} color={colors.forestDark} />
+                    <Ionicons name="camera-reverse" size={17} color={"#0b3a82"} />
                     <Text style={styles.secondaryBtnText}>Retake Photo</Text>
                   </Pressable>
                 </View>
@@ -693,7 +695,7 @@ export default function ChildEnrollmentModal({
             )}
 
             <Pressable onPress={() => setStep("form")} style={styles.bottomBackBtn}>
-              <Ionicons name="arrow-back" size={18} color={colors.forestDark} />
+              <Ionicons name="arrow-back" size={18} color={"#0b3a82"} />
               <Text style={styles.bottomBackText}>Back to Child Details</Text>
             </Pressable>
           </ScrollView>
@@ -755,7 +757,7 @@ function Stepper({
         style={[styles.stepperBtn, n <= min && { opacity: 0.35 }]}
         accessibilityLabel={`Less ${unit}`}
       >
-        <Ionicons name="remove" size={18} color={colors.forestDark} />
+        <Ionicons name="remove" size={18} color={"#0b3a82"} />
       </Pressable>
       <View style={{ alignItems: "center", flex: 1 }}>
         <Text style={styles.stepperValue}>{n}</Text>
@@ -767,7 +769,7 @@ function Stepper({
         style={[styles.stepperBtn, n >= max && { opacity: 0.35 }]}
         accessibilityLabel={`More ${unit}`}
       >
-        <Ionicons name="add" size={18} color={colors.forestDark} />
+        <Ionicons name="add" size={18} color={"#0b3a82"} />
       </Pressable>
     </View>
   );
@@ -784,7 +786,8 @@ const shadow = {
 const styles = StyleSheet.create({
   sheetContainer: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: "#eef3fa",
+    overflow: "hidden",
   },
   header: {
     flexDirection: "row",
@@ -813,7 +816,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     paddingVertical: 9,
     paddingHorizontal: 16,
     borderRadius: 20,
@@ -842,12 +845,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  stepDotOn: { backgroundColor: colors.forest, borderColor: colors.forest },
+  stepDotOn: { backgroundColor: "#1565d8", borderColor: "#1565d8" },
   stepDotText: { color: "white", fontSize: 13, fontWeight: "800" },
   stepLabel: { fontSize: 12, fontWeight: "700", color: colors.textLight },
-  stepLabelOn: { color: colors.forestDark },
+  stepLabelOn: { color: "#0b3a82" },
   stepLine: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 20, overflow: "hidden" },
-  stepLineFill: { width: "50%", height: "100%", backgroundColor: colors.forest },
+  stepLineFill: { width: "50%", height: "100%", backgroundColor: "#1565d8" },
   hero: {
     flexDirection: "row",
     alignItems: "center",
@@ -855,13 +858,13 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 4,
     borderRadius: 18,
-    backgroundColor: colors.forestLight,
+    backgroundColor: "#e2eefd",
   },
-  heroName: { fontSize: 20, fontWeight: "800", color: colors.forestDark },
+  heroName: { fontSize: 20, fontWeight: "800", color: "#0b3a82" },
   heroMeta: { fontSize: 13, color: colors.textMid, marginTop: 3, fontWeight: "600" },
-  photoNotice: { flexDirection: "row", alignItems: "center", gap: 11, padding: 12, marginTop: 8, marginBottom: 2, borderRadius: 16, backgroundColor: colors.forestLight },
+  photoNotice: { flexDirection: "row", alignItems: "center", gap: 11, padding: 12, marginTop: 8, marginBottom: 2, borderRadius: 16, backgroundColor: "#e2eefd" },
   photoNoticeIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" },
-  photoNoticeTitle: { fontSize: 13.5, fontWeight: "700", color: colors.forestDark },
+  photoNoticeTitle: { fontSize: 13.5, fontWeight: "700", color: "#0b3a82" },
   photoNoticeBody: { fontSize: 12, lineHeight: 17, color: colors.textMid, marginTop: 2 },
   fieldLabel: { fontSize: 13, fontWeight: "800", color: colors.textDark, marginTop: 16, marginBottom: 8 },
   fieldHint: { fontSize: 12, color: colors.textMid, marginTop: -4, marginBottom: 8 },
@@ -869,7 +872,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: colors.bg,
+    backgroundColor: "#eef3fa",
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
@@ -880,7 +883,7 @@ const styles = StyleSheet.create({
   stepperBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.bg,
+    backgroundColor: "#eef3fa",
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
@@ -904,7 +907,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 13,
-    backgroundColor: colors.forestLight,
+    backgroundColor: "#e2eefd",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -919,20 +922,20 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 10,
     borderRadius: 12,
-    backgroundColor: colors.forestLight,
+    backgroundColor: "#e2eefd",
   },
-  privacyPillText: { fontSize: 11.5, fontWeight: "700", color: colors.forestDark },
+  privacyPillText: { fontSize: 11.5, fontWeight: "700", color: "#0b3a82" },
   subjectCard: {
     flex: 1,
     alignItems: "center",
     gap: 8,
     paddingVertical: 14,
     borderRadius: 16,
-    backgroundColor: colors.bg,
+    backgroundColor: "#eef3fa",
     borderWidth: 1.5,
     borderColor: colors.border,
   },
-  subjectCardOn: { backgroundColor: colors.forestLight, borderColor: colors.forest },
+  subjectCardOn: { backgroundColor: "#e2eefd", borderColor: "#1565d8" },
   subjectIcon: {
     width: 40,
     height: 40,
@@ -941,12 +944,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  subjectIconOn: { backgroundColor: colors.forest },
+  subjectIconOn: { backgroundColor: "#1565d8" },
   subjectName: { fontSize: 13.5, fontWeight: "800", color: colors.textMid },
   subjectCheck: { position: "absolute", top: 8, right: 8 },
   segment: {
     flexDirection: "row",
-    backgroundColor: colors.bg,
+    backgroundColor: "#eef3fa",
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
@@ -954,7 +957,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   segmentItem: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 10 },
-  segmentItemOn: { backgroundColor: colors.forest },
+  segmentItemOn: { backgroundColor: "#1565d8" },
   segmentText: { fontSize: 12.5, fontWeight: "700", color: colors.textMid },
   segmentTextOn: { color: "white", fontWeight: "800" },
   chapterWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
@@ -965,7 +968,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 18,
-    backgroundColor: colors.bg,
+    backgroundColor: "#eef3fa",
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -975,9 +978,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 14,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.bg,
+    backgroundColor: "transparent",
     shadowColor: "#173a2f",
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.045,
@@ -990,10 +991,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     paddingVertical: 16,
-    borderRadius: 18,
+    borderRadius: 30,
     maxWidth: 568,
+    shadowColor: "#1565d8",
+    shadowOpacity: 0.3,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
     width: "100%",
     alignSelf: "center",
   },
@@ -1019,7 +1025,7 @@ const styles = StyleSheet.create({
     color: colors.textDark,
   },
   saveBtn: {
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     paddingVertical: 7,
     paddingHorizontal: 16,
     borderRadius: 14,
@@ -1030,7 +1036,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   nextPillBtn: {
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderRadius: 14,
@@ -1062,7 +1068,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   stepTabActive: {
-    backgroundColor: colors.forestLight,
+    backgroundColor: "#e2eefd",
   },
   stepBadge: {
     width: 22,
@@ -1072,10 +1078,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   stepBadgeActive: {
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
   },
   stepBadgeDone: {
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
   },
   stepBadgeInactive: {
     backgroundColor: colors.border,
@@ -1091,7 +1097,7 @@ const styles = StyleSheet.create({
     color: colors.textLight,
   },
   stepTabTextActive: {
-    color: colors.forestDark,
+    color: "#0b3a82",
     fontWeight: "800",
   },
   scrollBody: {
@@ -1104,8 +1110,9 @@ const styles = StyleSheet.create({
   },
   formColumnsWide: { flex: 1, flexDirection: "row", alignItems: "stretch", gap: 16, maxWidth: 1120, width: "100%", alignSelf: "center", paddingHorizontal: 28, paddingTop: 16, paddingBottom: 14, minHeight: 0 },
   formColumnMobile: { width: "100%" },
-  formColumnWide: { flex: 1, minWidth: 0, backgroundColor: colors.cardMuted, borderRadius: 22, borderWidth: 1, borderColor: colors.border },
-  formColumnContent: { gap: 14, padding: 12, paddingBottom: 24 },
+  // each column is just its cards on the blue page (no box around the box)
+  formColumnWide: { flex: 1, minWidth: 0 },
+  formColumnContent: { gap: 14, padding: 4, paddingBottom: 24 },
   cameraBodyWide: { maxWidth: 900, paddingBottom: 32 },
   profileCardWide: { width: "100%" },
   planCardWide: { width: "100%" },
@@ -1127,7 +1134,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1156,7 +1163,7 @@ const styles = StyleSheet.create({
     height: 220,
     borderRadius: 110,
     borderWidth: 4,
-    borderColor: colors.forest,
+    borderColor: "#1565d8",
     overflow: "hidden",
     position: "relative",
     backgroundColor: "#162820",
@@ -1185,13 +1192,13 @@ const styles = StyleSheet.create({
   checkPillText: {
     fontSize: 12,
     fontWeight: "800",
-    color: colors.forest,
+    color: "#1565d8",
   },
   verifiedCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: colors.forestLight,
+    backgroundColor: "#e2eefd",
     borderWidth: 1,
     borderColor: "#a3d9b8",
     paddingVertical: 10,
@@ -1202,7 +1209,7 @@ const styles = StyleSheet.create({
   verifiedCardTitle: {
     fontSize: 13.5,
     fontWeight: "800",
-    color: colors.forestDark,
+    color: "#0b3a82",
   },
   verifiedCardSub: {
     fontSize: 12,
@@ -1213,11 +1220,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     paddingVertical: 14,
     paddingHorizontal: 28,
     borderRadius: 24,
-    shadowColor: colors.forest,
+    shadowColor: "#1565d8",
     shadowOpacity: 0.25,
     shadowRadius: 6,
     elevation: 3,
@@ -1247,7 +1254,7 @@ const styles = StyleSheet.create({
   secondaryBtnText: {
     fontSize: 13,
     fontWeight: "700",
-    color: colors.forestDark,
+    color: "#0b3a82",
   },
   inputGroup: {
     marginTop: 10,
@@ -1290,8 +1297,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   subjectChipActive: {
-    backgroundColor: colors.forest,
-    borderColor: colors.forest,
+    backgroundColor: "#1565d8",
+    borderColor: "#1565d8",
   },
   subjectChipText: {
     fontSize: 13,
@@ -1314,8 +1321,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   gradeBtnActive: {
-    backgroundColor: colors.forest,
-    borderColor: colors.forest,
+    backgroundColor: "#1565d8",
+    borderColor: "#1565d8",
   },
   gradeBtnText: {
     fontSize: 12.5,
@@ -1346,11 +1353,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     paddingVertical: 16,
     borderRadius: 22,
     marginTop: 8,
-    shadowColor: colors.forest,
+    shadowColor: "#1565d8",
     shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 3,
@@ -1365,11 +1372,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     paddingVertical: 16,
     borderRadius: 22,
     marginTop: 8,
-    shadowColor: colors.forest,
+    shadowColor: "#1565d8",
     shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 3,
@@ -1405,7 +1412,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   bottomBackText: {
-    color: colors.forestDark,
+    color: "#0b3a82",
     fontSize: 14,
     fontWeight: "700",
   },

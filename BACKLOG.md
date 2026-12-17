@@ -1077,3 +1077,76 @@
     - `.gitignore`
     - `.gitattributes`
     - `BLOOMLEARN_MARKETING_SHOWCASE.md`
+
+## 2026-12-17
+
+- **10:21:39 – 10:21:40** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (6):**
+    - `CLAUDE.md`
+    - `AGENTS.md`
+    - `.mise.toml`
+    - `.gitattributes`
+    - `.gitignore`
+    - `render.yaml`
+
+- **10:35:26 – 11:38:22** ⏱️ Active Coding Session (**63 min**)
+  - 📁 **Files Worked On (30):**
+    - `frontend/src/modules/i18n.ts.tmp.4316.ca1c8c8e04f3`
+    - `frontend/src/modules/i18n.ts`
+    - `frontend/src/screens/HomeScreen.tsx.tmp.4316.cb98d06f8bfa`
+    - `frontend/src/screens/HomeScreen.tsx`
+    - `frontend/src/screens/HomeScreen.tsx.tmp.4316.c8eec1e49ac2`
+    - `frontend/src/components/TabBar.tsx`
+    - `frontend/assets/hero-picture-talk.png`
+    - `frontend/src/screens/HomeScreen.tsx.tmp.4316.6951c8595b1c`
+    - `frontend/assets/hero-english.png`
+    - `frontend/src/screens/SubjectScreen.tsx.tmp.4316.9703d54b218b`
+    - `frontend/src/screens/SubjectScreen.tsx`
+    - `frontend/assets/emoji/package.png`
+    - `frontend/assets/emoji/dog.png`
+    - `frontend/assets/emoji/rainbow.png`
+    - `frontend/assets/emoji/running.png`
+    - `frontend/assets/emoji/star.png`
+    - `frontend/assets/emoji/apple.png`
+    - `frontend/assets/emoji/writing.png`
+    - `frontend/assets/emoji/book.png`
+    - `frontend/assets/emoji/seedling.png`
+    - `frontend/assets/emoji/island.png`
+    - `frontend/assets/emoji/cricket.png`
+    - `frontend/assets/emoji/paws.png`
+    - `frontend/assets/emoji/heart.png`
+    - `frontend/assets/emoji/cloud.png`
+    - `frontend/assets/emoji/droplet.png`
+    - `frontend/assets/emoji/bulb.png`
+    - `frontend/assets/emoji/testtube.png`
+    - `frontend/assets/emoji/fire.png`
+    - `frontend/assets/emoji/rock.png`
+
+- **12:08:48 – 12:09:43** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (6):**
+    - `frontend/src/components/Group.tsx`
+    - `frontend/src/components/Segmented.tsx`
+    - `frontend/src/components/TopBar.tsx`
+    - `frontend/src/components/LanguageToggle.tsx`
+    - `frontend/src/components/BrandHeader.tsx`
+    - `frontend/src/screens/SettingsScreen.tsx`
+
+- **12:22:55 – 13:17:26** ⏱️ Active Coding Session (**55 min**)
+  - 📁 **Files Worked On (17):**
+    - `AGENTS.md`
+    - `frontend/assets/logo.png`
+    - `frontend/assets/icon.png`
+    - `frontend/assets/adaptive-icon.png`
+    - `frontend/assets/splash-icon.png`
+    - `frontend/assets/store/play-store-icon-512.png`
+    - `frontend/assets/favicon.png`
+    - `frontend/src/components/Logo.tsx`
+    - `frontend/app.json`
+    - `frontend/assets/logo-mark.png`
+    - `frontend/src/screens/WelcomeScreen.tsx`
+    - `frontend/src/screens/HomeScreen.tsx`
+    - `.gitattributes`
+    - `frontend/assets/hero-picture-talk-ar.png`
+    - `frontend/src/modules/i18n.ts`
+    - `frontend/assets/hero-english-ar.png`
+    - `frontend/src/screens/SubjectScreen.tsx`

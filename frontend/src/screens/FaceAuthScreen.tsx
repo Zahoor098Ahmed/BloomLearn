@@ -25,6 +25,8 @@ import {
   SIMILARITY_THRESHOLD,
 } from "../modules/faceEngine";
 import ChildEnrollmentModal from "../components/ChildEnrollmentModal";
+import BlueBackdrop from "../components/BlueBackdrop";
+import LanguageToggle from "../components/LanguageToggle";
 import { useSettings } from "../context/SettingsContext";
 import { speak } from "../modules/tts";
 import { useResponsive } from "../modules/responsive";
@@ -181,68 +183,119 @@ export default function FaceAuthScreen({
     });
   }
 
+  // "BloomLearn" in its two colours, and who makes it
+  const brand = (big: boolean) => (
+    <View style={{ alignItems: big ? "center" : "flex-start" }}>
+      <Text style={[styles.brandTitle, !big && styles.brandTitleSmall]}>
+        Bloom<Text style={{ color: F.green }}>Learn</Text>
+      </Text>
+      <Text style={styles.brandBy}>by Hope Bridge Digital</Text>
+    </View>
+  );
+
+  // the live camera in a ring, with corner marks like a viewfinder
+  const scanner = (
+    <View style={[styles.ring, isTablet && styles.ringTablet]}>
+      <FaceScannerView
+        circular={true}
+        size={isLargeTablet ? 300 : isTablet ? 260 : 220}
+        autoScan={!showAddModal && !result?.recognized && !analyzing && !hasRedirectedRef.current}
+        isScanning={analyzing}
+        onCaptureVector={handleProbeVector}
+      />
+      <View pointerEvents="none" style={[styles.corner, styles.cornerTL]} />
+      <View pointerEvents="none" style={[styles.corner, styles.cornerTR]} />
+      <View pointerEvents="none" style={[styles.corner, styles.cornerBL]} />
+      <View pointerEvents="none" style={[styles.corner, styles.cornerBR]} />
+    </View>
+  );
+
+  const status = (
+    <View style={[styles.statusCard, isTablet && styles.statusCardTablet]}>
+      <View style={[styles.statusIconBadge, isTablet && styles.statusIconBadgeTablet, result?.recognized && styles.statusIconBadgeSuccess]}>
+        <Ionicons
+          name={result?.recognized ? "checkmark-circle" : "scan-outline"}
+          size={isTablet ? 46 : 26}
+          color={result?.recognized ? F.green : F.blue}
+        />
+      </View>
+      <Text style={[styles.statusTitle, isTablet && styles.statusTitleTablet, result?.recognized && { color: F.green }]}>
+        {statusTitle}
+      </Text>
+      <Text style={[styles.statusSub, isTablet && { fontSize: 16 }]}>{statusSub}</Text>
+    </View>
+  );
+
+  const actions = (
+    <View style={styles.actionsContainer}>
+      <Pressable
+        onPress={() => setShowAddModal(true)}
+        style={({ pressed }) => [styles.primaryActionBtn, isTablet && styles.primaryActionBtnTablet, pressed && { opacity: 0.9 }]}
+      >
+        <Ionicons name="person-add" size={isTablet ? 22 : 19} color="white" />
+        <Text style={[styles.primaryActionText, isTablet && { fontSize: 18 }]}>Add a Child</Text>
+      </Pressable>
+      {onOpenParentSettings && (
+        <Pressable
+          onPress={onOpenParentSettings}
+          style={({ pressed }) => [styles.parentLinkBtn, isTablet && styles.parentLinkBtnTablet, pressed && { opacity: 0.85 }]}
+        >
+          <Ionicons name="lock-closed-outline" size={isTablet ? 18 : 16} color={F.navy} />
+          <Text style={[styles.parentLinkText, isTablet && { fontSize: 15.5 }]}>Parent & Doctor Settings</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+
   return (
     <View style={styles.background}>
+      <BlueBackdrop />
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+        {isTablet && (
+          // tablet top bar: the brand on the left, language and parent settings on the right
+          <View style={styles.topBar}>
+            <View style={styles.brandPill}>
+              <Logo size={42} />
+              {brand(false)}
+            </View>
+            <View style={{ flex: 1 }} />
+            <LanguageToggle />
+            {onOpenParentSettings && (
+              <Pressable onPress={onOpenParentSettings} style={styles.roundBtn} accessibilityLabel="Parent & Doctor Settings">
+                <Ionicons name="settings" size={20} color={F.blue} />
+              </Pressable>
+            )}
+          </View>
+        )}
         <ScrollView
           contentContainerStyle={[styles.container, isTablet && styles.containerTablet]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.authShell, isTablet && styles.authShellTablet]}>
-            <View style={[styles.scanPane, isTablet && styles.scanPaneTablet]}>
+          {isTablet ? (
+            <View style={styles.shell}>
+              <View style={styles.scanPane}>
+                <Logo size={isLargeTablet ? 62 : 54} />
+                <Text style={[styles.brandTitle, { marginTop: 8 }]}>BloomLearn</Text>
+                <Text style={styles.greeting}>{greeting}</Text>
+                <View style={{ marginTop: 18 }}>{scanner}</View>
+              </View>
+              <View style={styles.actionPane}>
+                {status}
+                {actions}
+              </View>
+            </View>
+          ) : (
+            <View style={styles.phoneCard}>
               <View style={styles.header}>
-                <Logo size={isLargeTablet ? 58 : 52} />
-                <Text style={styles.brandTitle}>BloomLearn</Text>
+                <Logo size={50} />
+                {brand(true)}
                 <Text style={styles.greeting}>{greeting}</Text>
               </View>
-
-              <View style={styles.circleWrapper}>
-                <FaceScannerView
-                  circular={true}
-                  size={isLargeTablet ? 300 : 224}
-                  autoScan={!showAddModal && !result?.recognized && !analyzing && !hasRedirectedRef.current}
-                  isScanning={analyzing}
-                  onCaptureVector={handleProbeVector}
-                />
-              </View>
+              {scanner}
+              {status}
+              {actions}
             </View>
-
-            <View style={[styles.actionPane, isTablet && styles.actionPaneTablet]}>
-              <View style={styles.statusCard}>
-                <View style={[styles.statusIconBadge, result?.recognized && styles.statusIconBadgeSuccess]}>
-                  <Ionicons
-                    name={result?.recognized ? "checkmark-circle" : analyzing ? "scan" : "scan-outline"}
-                    size={22}
-                    color={result?.recognized ? colors.forest : colors.forestDark}
-                  />
-                </View>
-                <Text style={[styles.statusTitle, result?.recognized && { color: colors.forest }]}>
-                  {statusTitle}
-                </Text>
-                <Text style={styles.statusSub}>{statusSub}</Text>
-              </View>
-
-              <View style={styles.actionsContainer}>
-                <Pressable
-                  onPress={() => setShowAddModal(true)}
-                  style={({ pressed }) => [styles.primaryActionBtn, pressed && { opacity: 0.9 }]}
-                >
-                  <Ionicons name="person-add" size={19} color="white" />
-                  <Text style={styles.primaryActionText}>Add a Child</Text>
-                </Pressable>
-
-                {onOpenParentSettings && (
-                  <Pressable
-                    onPress={onOpenParentSettings}
-                    style={({ pressed }) => [styles.parentLinkBtn, pressed && { opacity: 0.8 }]}
-                  >
-                    <Ionicons name="lock-closed-outline" size={15} color={colors.textMid} />
-                    <Text style={styles.parentLinkText}>Parent & Doctor Settings</Text>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-          </View>
+          )}
         </ScrollView>
       </SafeAreaView>
 
@@ -272,142 +325,58 @@ export default function FaceAuthScreen({
   );
 }
 
+// the app's bright blue look
+const F = { page: "#eef3fa", card: "#ffffff", line: "#e3eaf5", ink: "#0f1f3d", mid: "#5b6b86", navy: "#0b3a82", blue: "#1565d8", green: "#16a34a", teal: "#14b8a6" };
+const shadow = {
+  shadowColor: "#0b3a82",
+  shadowOpacity: 0.08,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 3,
+};
+const CORNER = 26;
+
 const styles = StyleSheet.create({
-  background: {
-    flex: 1,
-    backgroundColor: colors.bg,
-  },
-  container: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 28,
-    alignItems: "center",
-    minHeight: "100%",
-  },
-  containerTablet: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 32, paddingVertical: 24 },
-  authShell: { width: "100%", alignItems: "center" },
-  authShellTablet: {
-    maxWidth: 1080,
-    minHeight: 500,
-    alignSelf: "center",
-    flexDirection: "row",
-    backgroundColor: colors.card,
-    borderRadius: 30,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: "hidden",
-    shadowColor: "#173a2f",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
-    shadowRadius: 22,
-    elevation: 3,
-  },
-  scanPane: { width: "100%", alignItems: "center" },
-  scanPaneTablet: { width: "56%", minHeight: 500, justifyContent: "center", backgroundColor: colors.forestLight, padding: 28 },
-  actionPane: { width: "100%", alignItems: "center" },
-  actionPaneTablet: { flex: 1, minHeight: 500, justifyContent: "center", padding: 36 },
-  header: {
-    alignItems: "center",
-    marginBottom: 14,
-    gap: 4,
-  },
-  brandTitle: {
-    fontSize: 27,
-    fontWeight: "800",
-    color: colors.textDark,
-    letterSpacing: -0.5,
-    marginTop: 6,
-  },
-  greeting: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.textMid,
-  },
-  circleWrapper: {
-    marginVertical: 6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  statusCard: {
-    backgroundColor: colors.card,
-    borderRadius: radius,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    alignItems: "center",
-    marginTop: 14,
-    maxWidth: 420,
-    width: "100%",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  statusIconBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.forestLight,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 6,
-  },
-  statusIconBadgeSuccess: {
-    backgroundColor: "#dcfce7",
-  },
-  statusTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: colors.textDark,
-    textAlign: "center",
-  },
-  statusSub: {
-    fontSize: 13,
-    color: colors.textMid,
-    marginTop: 3,
-    textAlign: "center",
-  },
-  actionsContainer: {
-    width: "100%",
-    maxWidth: 420,
-    marginTop: 18,
-    gap: 10,
-    alignItems: "center",
-  },
-  primaryActionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: colors.forest,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: radius,
-    width: "100%",
-    shadowColor: colors.forest,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  primaryActionText: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "white",
-  },
-  parentLinkBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    marginTop: 2,
-  },
-  parentLinkText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.textMid,
-  },
+  background: { flex: 1, backgroundColor: F.page, overflow: "hidden" },
+  container: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28, alignItems: "center", flexGrow: 1, justifyContent: "center" },
+  containerTablet: { paddingHorizontal: 32, paddingVertical: 20 },
+  topBar: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 28, paddingTop: 14 },
+  brandPill: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: F.card, paddingVertical: 8, paddingLeft: 10, paddingRight: 18, borderRadius: 30, ...shadow },
+  roundBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: F.card, alignItems: "center", justifyContent: "center", ...shadow },
+
+  phoneCard: { width: "100%", maxWidth: 440, alignItems: "center", gap: 14 },
+  header: { alignItems: "center", gap: 4 },
+  brandTitle: { fontSize: 30, fontWeight: "900", color: F.navy, letterSpacing: -0.6 },
+  brandTitleSmall: { fontSize: 20 },
+  brandBy: { fontSize: 11.5, fontWeight: "700", color: F.mid, marginTop: 1 },
+  greeting: { fontSize: 16, fontWeight: "700", color: F.navy, marginTop: 6 },
+
+  ring: { padding: 6, borderRadius: 999, borderWidth: 4, borderColor: F.blue, backgroundColor: F.card, ...shadow, shadowOpacity: 0.18, shadowColor: F.blue },
+  ringTablet: { borderColor: F.teal, shadowColor: F.teal },
+  corner: { position: "absolute", width: CORNER, height: CORNER, borderColor: F.teal },
+  cornerTL: { top: "18%", left: "18%", borderTopWidth: 4, borderLeftWidth: 4, borderTopLeftRadius: 6 },
+  cornerTR: { top: "18%", right: "18%", borderTopWidth: 4, borderRightWidth: 4, borderTopRightRadius: 6 },
+  cornerBL: { bottom: "18%", left: "18%", borderBottomWidth: 4, borderLeftWidth: 4, borderBottomLeftRadius: 6 },
+  cornerBR: { bottom: "18%", right: "18%", borderBottomWidth: 4, borderRightWidth: 4, borderBottomRightRadius: 6 },
+
+  statusCard: { width: "100%", alignItems: "center", backgroundColor: F.card, borderRadius: 22, borderWidth: 1, borderColor: F.line, paddingVertical: 14, paddingHorizontal: 18, ...shadow },
+  statusCardTablet: { backgroundColor: "transparent", borderWidth: 0, shadowOpacity: 0, elevation: 0, paddingVertical: 0 },
+  statusIconBadge: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#e2eefd", alignItems: "center", justifyContent: "center", marginBottom: 6 },
+  statusIconBadgeTablet: { width: 96, height: 96, borderRadius: 48, backgroundColor: "#d9f5ec", marginBottom: 14 },
+  statusIconBadgeSuccess: { backgroundColor: "#dcfce7" },
+  statusTitle: { fontSize: 20, fontWeight: "900", color: F.navy, textAlign: "center" },
+  statusTitleTablet: { fontSize: 30 },
+  statusSub: { fontSize: 13.5, color: F.mid, marginTop: 3, textAlign: "center" },
+
+  actionsContainer: { width: "100%", gap: 12, marginTop: 4 },
+  primaryActionBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: F.blue, paddingVertical: 15, borderRadius: 30, ...shadow, shadowColor: F.blue, shadowOpacity: 0.3 },
+  primaryActionBtnTablet: { paddingVertical: 19 },
+  primaryActionText: { fontSize: 16, fontWeight: "800", color: "white" },
+  parentLinkBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 13, borderRadius: 30, backgroundColor: F.card, borderWidth: 1, borderColor: F.line },
+  parentLinkBtnTablet: { paddingVertical: 16, backgroundColor: "#f4f8fd" },
+  parentLinkText: { fontSize: 14.5, fontWeight: "700", color: F.navy },
+
+  shell: { width: "100%", maxWidth: 1100, flexDirection: "row", gap: 16, padding: 14, backgroundColor: F.card, borderRadius: 30, borderWidth: 1, borderColor: F.line, ...shadow },
+  scanPane: { flex: 1.1, alignItems: "center", justifyContent: "center", paddingVertical: 28, borderRadius: 24, backgroundColor: "#dcf5ee" },
+  actionPane: { flex: 1, justifyContent: "center", paddingHorizontal: 30, paddingVertical: 28, gap: 26, borderRadius: 24, borderWidth: 1, borderColor: F.line },
 });

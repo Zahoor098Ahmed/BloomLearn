@@ -18,6 +18,8 @@ import { clearProgress } from "../modules/progress";
 import { loadPasscode, hasPasscode, setPasscode, clearPasscode } from "../modules/passcode";
 import Logo from "../components/Logo";
 import TopBar from "../components/TopBar";
+import BrandHeader from "../components/BrandHeader";
+import BlueBackdrop from "../components/BlueBackdrop";
 import Group, { Row } from "../components/Group";
 import ProfileAvatar from "../components/ProfileAvatar";
 import Segmented from "../components/Segmented";
@@ -211,22 +213,30 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
   const voiceOn = Platform.OS === "web" || isAiConfigured() || nativeSpeechAvailable();
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: "#eef3fa", overflow: "hidden" }}>
+      <BlueBackdrop />
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-        <View style={[styles.pad, isTablet && styles.pageTablet, isLargeTablet && styles.pageLargeTablet]}>
-          <TopBar title={tt("stTitle")} onBack={onBack} />
-        </View>
+        {/* a tablet: the brand bar with the title in the middle; a phone: the slim bar */}
+        {isTablet ? (
+          <View style={styles.brandBar}>
+            <BrandHeader title={tt("stTitle")} onBack={onBack} icon="settings" />
+          </View>
+        ) : (
+          <View style={styles.pad}>
+            <TopBar title={tt("stTitle")} onBack={onBack} />
+          </View>
+        )}
 
         <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet, isLargeTablet && styles.pageLargeTablet]} showsVerticalScrollIndicator={false}>
           {/* Language */}
-          <Group title={tt("stLanguage")}>
+          <Group icon="globe-outline" title={tt("stLanguage")}>
             <View style={styles.inner}>
-              <Segmented options={LANGUAGES.map((l) => ({ value: l.code, label: l.nativeName }))} value={lang} onChange={chooseLanguage} />
+              <Segmented options={LANGUAGES.map((l) => ({ value: l.code, label: l.nativeName, icon: "globe-outline" as const }))} value={lang} onChange={chooseLanguage} />
             </View>
           </Group>
 
           {/* Voice */}
-          <Group title={tt("stVoice")}>
+          <Group icon="volume-high" title={tt("stVoice")}>
             <Row icon="volume-high-outline" label={tt("stReadAloud")} trailing={<Toggle value={settings.soundEnabled} onChange={(v) => update({ soundEnabled: v })} />} />
             <Row
               icon="repeat-outline"
@@ -239,11 +249,21 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
               <Text style={styles.innerLabel}>{tt("stSpeed")}</Text>
               <Segmented options={RATES.map((r) => ({ value: r.value, label: tt(r.key) }))} value={nearestRate(settings.speechRate)} onChange={(v) => update({ speechRate: v })} />
             </View>
-            <Row icon="play-outline" tint={colors.yellowDeep} bg={colors.yellow} label={tt("stTestVoice")} onPress={() => speak(tt("stTestPhrase"), lang, true, settings.speechRate)} />
+            <Row
+              soft
+              icon="play"
+              label={tt("stTestVoice")}
+              leading={
+                <View style={styles.playDot}>
+                  <Ionicons name="play" size={20} color="white" style={{ marginLeft: 2 }} />
+                </View>
+              }
+              onPress={() => speak(tt("stTestPhrase"), lang, true, settings.speechRate)}
+            />
           </Group>
 
           {/* Engines */}
-          <Group title={tt("stAi")} note={tt("stAiSub")}>
+          <Group icon="hardware-chip-outline" title={tt("stAi")} note={tt("stAiSub")}>
             <View style={[styles.inner, styles.statusRow]}>
               <Status on={voiceOn} label={tt("stStatusVoice")} />
               <Status on={agentEnabled()} label={tt("stStatusAgent")} />
@@ -261,7 +281,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
                   detail={tt(e.sub)}
                   onPress={() => openEditor(e)}
                   trailing={
-                    <Text style={[styles.state, st.on && { color: colors.forest }]} numberOfLines={1}>
+                    <Text style={[styles.state, st.on && { color: "#1565d8" }]} numberOfLines={1}>
                       {st.text}
                     </Text>
                   }
@@ -271,7 +291,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
           </Group>
 
           {/* Parent */}
-          <Group title={tt("stParent")} note={tt("stLockInfo")}>
+          <Group icon="lock-closed-outline" title={tt("stParent")} note={tt("stLockInfo")}>
             <Row icon="lock-closed-outline" tint={colors.yellowDeep} bg={colors.yellow} label={tt("stLock")} trailing={<Toggle value={pinSet} onChange={toggleLock} />} />
             {pinSet && (
               <Row
@@ -287,14 +307,14 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
           </Group>
 
           {/* Children & Doctor Prescriptions */}
-          <Group title="Children & Doctor Prescriptions" note="Each child sees only their own assigned subjects and doctor clinical plan. Face scan automatically recognizes which child is using the device.">
+          <Group icon="people-outline" title="Children & Doctor Prescriptions" note="Each child sees only their own assigned subjects and doctor clinical plan. Face scan automatically recognizes which child is using the device.">
             {profilesList.map((p) => {
               const isActive = activeChildId === p.id;
               return (
                 <Row
                   key={p.id}
                   icon="person-outline"
-                  tint={colors.forest}
+                  tint={"#1565d8"}
                   bg="#e8f5e9"
                   label={p.name}
                   leading={<ProfileAvatar uri={p.photoUrl || p.faceEnrollment?.photoUri} size={36} />}
@@ -307,7 +327,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
                   trailing={
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                       {isActive && (
-                        <View style={{ backgroundColor: colors.forest, paddingVertical: 2, paddingHorizontal: 7, borderRadius: 8 }}>
+                        <View style={{ backgroundColor: "#1565d8", paddingVertical: 2, paddingHorizontal: 7, borderRadius: 8 }}>
                           <Text style={{ color: "white", fontSize: 11, fontWeight: "800" }}>Active</Text>
                         </View>
                       )}
@@ -319,7 +339,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
                         style={{ padding: 4 }}
                         hitSlop={6}
                       >
-                        <Ionicons name={isActive ? "checkmark-circle" : "radio-button-off"} size={20} color={isActive ? colors.forest : colors.textLight} />
+                        <Ionicons name={isActive ? "checkmark-circle" : "radio-button-off"} size={20} color={isActive ? "#1565d8" : colors.textLight} />
                       </Pressable>
                       <Pressable
                         onPress={() => {
@@ -392,7 +412,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
           </Group>
 
           {/* Privacy */}
-          <Group title={tt("stPrivacyTitle")} note={tt("stPrivacy")}>
+          <Group icon="shield-checkmark-outline" title={tt("stPrivacyTitle")} note={tt("stPrivacy")}>
             <Row
               icon="document-text-outline"
               tint={colors.purpleDeep}
@@ -404,7 +424,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
           </Group>
 
           {/* Library */}
-          <Group title={tt("stLibrary")}>
+          <Group icon="images-outline" title={tt("stLibrary")}>
             <Row
               icon="cloud-download-outline"
               tint={colors.blueDeep}
@@ -412,12 +432,12 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
               label={downloading ? tt("stDownloading") : tt("stDownload")}
               detail={tt("stLibrarySub").replace("{n}", libN.toLocaleString())}
               onPress={downloading ? undefined : downloadPictures}
-              trailing={downloading ? <ActivityIndicator color={colors.forest} /> : undefined}
+              trailing={downloading ? <ActivityIndicator color={"#1565d8"} /> : undefined}
             />
           </Group>
 
           {/* Data */}
-          <Group title={tt("stData")}>
+          <Group icon="server-outline" title={tt("stData")}>
             <Row icon="time-outline" danger label={tt("stClearHistory")} onPress={() => confirm(tt("stClearHistory"), tt("stClearHistoryMsg"), clearHistory)} />
             <Row icon="trending-up-outline" danger label={tt("stResetProgress")} onPress={() => confirm(tt("stResetProgress"), tt("stResetProgressMsg"), clearProgress)} />
             <Row
@@ -447,7 +467,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
           </Group>
 
           {/* About */}
-          <Group title={tt("stAbout")}>
+          <Group icon="information-circle-outline" title={tt("stAbout")}>
             <Row icon="book-outline" tint={colors.yellowDeep} bg={colors.yellow} label={tt("stHelp")} chevron onPress={onOpenHelp} />
             <View style={[styles.inner, styles.about]}>
               <Logo size={48} />
@@ -555,9 +575,9 @@ function nearestRate(rate: number): number {
 
 function Status({ on, label }: { on: boolean; label: string }) {
   return (
-    <View style={[styles.status, on && { backgroundColor: colors.forestLight }]}>
-      <Ionicons name={on ? "checkmark-circle" : "ellipse-outline"} size={14} color={on ? colors.forest : colors.textLight} />
-      <Text style={[styles.statusText, on && { color: colors.forest }]}>{label}</Text>
+    <View style={[styles.status, on && { backgroundColor: "#dcf7e6" }]}>
+      <Ionicons name={on ? "checkmark-circle" : "ellipse-outline"} size={14} color={on ? "#16a34a" : colors.textLight} />
+      <Text style={[styles.statusText, on && { color: "#16a34a" }]}>{label}</Text>
     </View>
   );
 }
@@ -568,7 +588,7 @@ function SheetButtons({ cancel, save, onCancel, onSave }: { cancel: string; save
       <Pressable onPress={onCancel} style={[styles.sheetBtn, { backgroundColor: colors.cardMuted }]}>
         <Text style={[styles.sheetBtnText, { color: colors.textMid }]}>{cancel}</Text>
       </Pressable>
-      <Pressable onPress={onSave} style={[styles.sheetBtn, { backgroundColor: colors.forest }]}>
+      <Pressable onPress={onSave} style={[styles.sheetBtn, { backgroundColor: "#1565d8" }]}>
         <Text style={[styles.sheetBtnText, { color: "white" }]}>{save}</Text>
       </Pressable>
     </View>
@@ -580,8 +600,9 @@ const styles = StyleSheet.create({
   pageTablet: { maxWidth: 900, alignSelf: "center", width: "100%", paddingHorizontal: 32 },
   pageLargeTablet: { maxWidth: 1080, paddingHorizontal: 40 },
   body: { paddingBottom: 48, paddingTop: 4 },
-  inner: { paddingVertical: 14, paddingHorizontal: 16 },
-  innerLabel: { fontSize: 13, fontWeight: "700", color: colors.textMid, marginBottom: 10 },
+  inner: { paddingVertical: 10, paddingHorizontal: 14 },
+  playDot: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#1565d8", alignItems: "center", justifyContent: "center" },
+  innerLabel: { fontSize: 16, fontWeight: "800", color: "#0b3a82", marginBottom: 10 },
   statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   status: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: colors.cardMuted },
   statusText: { fontSize: 12, fontWeight: "700", color: colors.textMid },
@@ -592,7 +613,7 @@ const styles = StyleSheet.create({
   aboutBody: { fontSize: 13, color: colors.textMid, marginTop: 8, lineHeight: 19 },
   credits: { fontSize: 11.5, color: colors.textLight, marginTop: 8, lineHeight: 16 },
   backdrop: { flex: 1, backgroundColor: "rgba(31,40,35,0.45)", alignItems: "center", justifyContent: "center", padding: 22 },
-  sheet: { width: "100%", maxWidth: 480, backgroundColor: colors.bg, borderRadius: 24, padding: 22, gap: 12 },
+  sheet: { width: "100%", maxWidth: 480, backgroundColor: "#eef3fa", borderRadius: 24, padding: 22, gap: 12 },
   sheetTitle: { fontSize: 19, fontWeight: "800", color: colors.textDark },
   sheetBody: { fontSize: 13.5, color: colors.textMid, lineHeight: 19 },
   fieldLabel: { fontSize: 13, fontWeight: "700", color: colors.textMid },
@@ -607,8 +628,9 @@ const styles = StyleSheet.create({
     color: colors.textDark,
   },
   sheetLinks: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  link: { fontSize: 14, fontWeight: "700", color: colors.forest },
+  link: { fontSize: 14, fontWeight: "700", color: "#1565d8" },
   sheetRow: { flexDirection: "row", gap: 10, marginTop: 4 },
   sheetBtn: { flex: 1, borderRadius: 14, paddingVertical: 14, alignItems: "center" },
   sheetBtnText: { fontSize: 15, fontWeight: "700" },
+  brandBar: { paddingHorizontal: 28, width: "100%", maxWidth: 1280, alignSelf: "center" },
 });

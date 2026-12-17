@@ -1,7 +1,6 @@
 import { Pressable, View, StyleSheet } from "react-native";
-import { colors } from "../theme";
 
-/** Calm on/off switch in the app's green. */
+/** Calm on/off switch in the app's blue. */
 export default function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <Pressable
@@ -10,7 +9,7 @@ export default function Toggle({ value, onChange, disabled }: { value: boolean; 
       hitSlop={8}
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled }}
-      style={[styles.track, { backgroundColor: value ? colors.forest : colors.border }, disabled && { opacity: 0.45 }]}
+      style={[styles.track, { backgroundColor: value ? "#1565d8" : "#d5deeb" }, disabled && { opacity: 0.45 }]}
     >
       <View style={[styles.knob, { left: value ? 25 : 3 }]} />
     </Pressable>

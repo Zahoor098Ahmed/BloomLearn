@@ -26,15 +26,15 @@ export default function PrivacyScreen({ onBack }: Props) {
   const tt = (k: TKey) => t(k, lang);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: "#eef3fa" }}>
       <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
         <View style={[styles.pad, isTablet && styles.pageTablet]}>
           <TopBar title={tt("stPrivacyPolicy")} onBack={onBack} />
         </View>
         <ScrollView contentContainerStyle={[styles.pad, styles.body, isTablet && styles.pageTablet]} showsVerticalScrollIndicator={false}>
           <View style={styles.intro}>
-            <Ionicons name="shield-checkmark" size={26} color={colors.forest} />
-            <Text style={[type.lead, { flex: 1, color: colors.forestDark }]}>{tt("pvIntro")}</Text>
+            <Ionicons name="shield-checkmark" size={26} color={"#1565d8"} />
+            <Text style={[type.lead, { flex: 1, color: "#0b3a82" }]}>{tt("pvIntro")}</Text>
           </View>
 
           <View style={styles.card}>
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
   pageTablet: { maxWidth: 840, alignSelf: "center", width: "100%", paddingHorizontal: 28 },
   body: { paddingBottom: 40 },
-  intro: { flexDirection: "row", gap: 12, backgroundColor: colors.forestLight, borderRadius: 20, padding: 16, marginTop: 8 },
+  intro: { flexDirection: "row", gap: 12, backgroundColor: "#e2eefd", borderRadius: 20, padding: 16, marginTop: 8 },
   card: { marginTop: 16, backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },

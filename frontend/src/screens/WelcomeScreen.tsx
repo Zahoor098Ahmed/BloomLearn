@@ -35,9 +35,8 @@ export default function WelcomeScreen({ onGetStarted }: Props) {
       <SafeAreaView style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={[styles.body, isTablet && styles.bodyTablet]} showsVerticalScrollIndicator={false}>
           <View style={styles.hero}>
-            <Logo size={88} />
-            <Text style={[type.display, styles.center, { marginTop: 18 }]}>BloomLearn</Text>
-            <Text style={[type.lead, styles.center, { marginTop: 6 }]}>{tt("wlTagline")}</Text>
+            <Logo size={isTablet ? 240 : 200} variant="full" />
+            <Text style={[type.lead, styles.center, { marginTop: 14 }]}>{tt("wlTagline")}</Text>
           </View>
 
           <View style={styles.card}>

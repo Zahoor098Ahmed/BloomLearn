@@ -10,7 +10,7 @@ import { useResponsive } from "../modules/responsive";
 import { speakSentences } from "../modules/tts";
 import { sentenceAt, splitSentences } from "../modules/sentences";
 import { VIDEO_SENTENCE_STARTS } from "../modules/videoTimings";
-import { t, TKey } from "../modules/i18n";
+import { t, TKey, isRTL } from "../modules/i18n";
 import { parseSceneGraph, conceptByKey, CONCEPTS, SUBJECTS, REFERENCES, findWordEmoji } from "../modules/sentenceScene";
 import { getPictogramUrl } from "../modules/aacPictograms";
 import { isAiConfigured, generateSentenceImage, transcribeAudio, STORY_STYLE_GUIDE } from "../modules/aiImage";
@@ -53,6 +53,23 @@ import SceneStage from "../components/SceneStage";
 import MathStage from "../components/MathStage";
 import LessonVideo from "../components/LessonVideo";
 import { clipScriptLesson, lessonVideo } from "../modules/lessonVideos";
+import { chapterIcon, chapterPic, HERB_PIC } from "../components/chapterPic";
+import RingAvatar from "../components/RingAvatar";
+import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
+
+// the bright blue lesson look (same as Home and the subject screen)
+const L = {
+  page: "#eef3fa",
+  card: "#ffffff",
+  line: "#e3eaf5",
+  ink: "#0f1f3d",
+  mid: "#5b6b86",
+  navy: "#0b3a82",
+  blue: "#1565d8",
+  green: "#16a34a",
+  greenSoft: "#dcf7e6",
+  greenTint: "#e7f8ee",
+};
 
 /** A sentence as typed, spoken or stored, without case, spacing or the final full stop. */
 function sameSentence(s: string): string {
@@ -562,6 +579,49 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
     return [...all.filter(has), ...all.filter((i) => !has(i))];
   }, [course]);
 
+  // the chapter's mark, name, grade/lesson line and part (tap: switch chapter)
+  const headerTitle = (
+    <>
+      <Image source={chapterIcon(course.chapter, course.subject.id)} style={styles.headerPic} resizeMode="contain" />
+      <Pressable onPress={() => setPickerOpen(true)} style={styles.headerTitleWrap} hitSlop={8}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Text style={[styles.headerTitle, { flexShrink: 1 }]} numberOfLines={1}>
+            {label(course.chapter.title, lang)}
+          </Text>
+          <Ionicons name="checkmark-circle" size={19} color={L.green} />
+        </View>
+        <Text style={styles.headerSub} numberOfLines={1}>
+          {`${label(course.subject.title, lang)} · ${tt("sbGrade").replace("{n}", String(course.grade))} · ${picked ? tt("lsLessonOf")
+            .replace("{i}", String(lessonIdx + 1))
+            .replace("{n}", String(course.chapter.lessons.length)) : tt("lsPartLessons").replace("{n}", String(course.chapter.lessons.length))}`}
+        </Text>
+        {currentPart && (
+          <Text style={styles.headerPart} numberOfLines={1}>
+            {`${tt("lsPart").replace("{n}", String(currentPart.number))} · ${label(currentPart.part.title, lang)}`}
+          </Text>
+        )}
+      </Pressable>
+    </>
+  );
+
+  // a phone: one slim row - the mark, the name and "Grade 3 · Lesson 2/11"
+  const headerTitleCompact = (
+    <Pressable onPress={() => setPickerOpen(true)} style={styles.compactTitle} hitSlop={6}>
+      <Image source={chapterIcon(course.chapter, course.subject.id)} style={{ width: 28, height: 28 }} resizeMode="contain" />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <Text style={styles.compactName} numberOfLines={1}>
+            {label(course.chapter.title, lang)}
+          </Text>
+          <Ionicons name="checkmark-circle" size={15} color={L.green} />
+        </View>
+        <Text style={styles.compactMeta} numberOfLines={1}>
+          {`${tt("sbGrade").replace("{n}", String(course.grade))} · ${picked ? `${lessonIdx + 1}/${course.chapter.lessons.length}` : course.chapter.lessons.length}`}
+        </Text>
+      </View>
+    </Pressable>
+  );
+
   // "Start over" and "Switch Chapter": under the picture, or over the lesson list for a clip
   const startOverRow = (
     <View style={styles.buildRow}>
@@ -583,44 +643,56 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: L.page }}>
+      {/* soft waves and leaves behind the lesson (big screens only) */}
+      {isTablet && (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+            <Defs>
+              <SvgGradient id="lsWave" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#38c98a" />
+                <Stop offset="1" stopColor="#1f7fd6" />
+              </SvgGradient>
+            </Defs>
+            <Path d="M0 0 L100 0 L100 7 C 80 13, 62 2, 40 8 C 22 13, 10 6, 0 9 Z" fill="#ffffff" opacity="0.55" />
+            <Path d="M0 0 L100 0 L100 3 C 78 8, 60 -1, 38 4 C 20 8, 8 2, 0 5 Z" fill="#dbe8f8" opacity="0.6" />
+            <Path d="M66 100 C 76 93, 86 96, 100 84 L100 100 Z" fill="url(#lsWave)" opacity="0.85" />
+            <Path d="M74 100 C 84 95, 92 97, 100 91 L100 100 Z" fill="#ffffff" opacity="0.25" />
+          </Svg>
+          <Image source={HERB_PIC} style={styles.leafTop} resizeMode="contain" />
+          <Image source={HERB_PIC} style={styles.leafBottom} resizeMode="contain" />
+        </View>
+      )}
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-        <View style={[styles.header, isTablet && styles.headerTablet]}>
-          <View style={[styles.headerInner, isTablet && styles.headerInnerTablet]}>
-            <Pressable onPress={onBack} style={styles.backBtn} hitSlop={10} accessibilityLabel={tt("back")}>
-              <Ionicons name="chevron-back" size={22} color={colors.textDark} />
+        <View style={[styles.header, isTablet && styles.headerTablet, !isTablet && styles.headerPhoneBar]}>
+          {/* a phone has two rows (buttons, then the title) so the title keeps its width;
+              a tablet has one */}
+          <View style={[styles.headerInner, isTablet && styles.headerInnerTablet, !isTablet && styles.headerInnerPhone]}>
+            <Pressable onPress={onBack} style={[styles.backBtn, !isTablet && styles.barBtnPhone]} hitSlop={10} accessibilityLabel={tt("back")}>
+              <Ionicons name="chevron-back" size={22} color={L.navy} />
             </Pressable>
-            <Pressable onPress={() => setPickerOpen(true)} style={styles.headerTitleWrap} hitSlop={8}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Text style={styles.headerTitle} numberOfLines={1}>
-                  {label(course.chapter.title, lang)}
-                </Text>
-                <Ionicons name="chevron-down-circle" size={19} color={colors.forest} />
-              </View>
-              <Text style={styles.headerSub}>
-                {`${label(course.subject.title, lang)} · ${tt("sbGrade").replace("{n}", String(course.grade))} · ${picked ? tt("lsLessonOf")
-                  .replace("{i}", String(lessonIdx + 1))
-                  .replace("{n}", String(course.chapter.lessons.length)) : tt("lsPartLessons").replace("{n}", String(course.chapter.lessons.length))}`}
-              </Text>
-              {currentPart && (
-                <Text style={styles.headerPart} numberOfLines={1}>
-                  {`${tt("lsPart").replace("{n}", String(currentPart.number))} · ${label(currentPart.part.title, lang)}`}
-                </Text>
-              )}
-            </Pressable>
-            {getActiveProfile() && (
-              <View style={styles.childHeaderPill}>
-                <ProfileAvatar uri={getActiveProfile()!.photoUrl || getActiveProfile()!.faceEnrollment?.photoUri} size={28} />
-                <Text style={styles.childHeaderPillText} numberOfLines={1}>
-                  {getActiveProfile()!.name.split(" ")[0]}
-                </Text>
+            {isTablet && headerTitle}
+            {!isTablet && headerTitleCompact}
+            {isTablet && getActiveProfile() && (
+              <View style={[styles.childHeaderPill, !isTablet && styles.childHeaderBare]}>
+                <RingAvatar
+                  uri={getActiveProfile()!.photoUrl || getActiveProfile()!.faceEnrollment?.photoUri}
+                  emoji={getActiveProfile()!.avatarIcon}
+                  size={isTablet ? 26 : 32}
+                />
+                {isTablet && (
+                  <Text style={styles.childHeaderPillText} numberOfLines={1}>
+                    {getActiveProfile()!.name.split(" ")[0]}
+                  </Text>
+                )}
               </View>
             )}
-            <LanguageToggle />
-            <Pressable onPress={onOpenSettings} style={styles.squareBtn} accessibilityLabel={tt("stTitle")}>
-              <Ionicons name="settings-outline" size={21} color={colors.textDark} />
+            <LanguageToggle compact={!isTablet} />
+            <Pressable onPress={onOpenSettings} style={[styles.squareBtn, !isTablet && styles.barBtnPhone]} accessibilityLabel={tt("stTitle")}>
+              <Ionicons name="settings-outline" size={21} color={L.navy} />
             </Pressable>
           </View>
+
         </View>
 
         <ScrollView contentContainerStyle={[styles.body, isTablet && styles.bodyTablet]} keyboardShouldPersistTaps="handled" scrollEnabled={!isTablet || !currentVideo}>
@@ -723,6 +795,12 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
               the buttons come after it */}
           {currentVideo && saidLesson && (
             <View style={styles.readAlong}>
+              <View style={styles.readAlongHead}>
+                <Image source={chapterIcon(course.chapter, course.subject.id)} style={{ width: 24, height: 24 }} resizeMode="contain" />
+                <Text style={styles.readAlongHeadText} numberOfLines={2}>
+                  {scriptSentences[Math.max(0, readingIdx)] ?? ""}
+                </Text>
+              </View>
               {isTablet ? (
                 <ScrollView
                   style={{ maxHeight: Math.min(150, Math.max(90, height * 0.18)) }}
@@ -759,70 +837,109 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
           <LessonPanel tablet={isTablet} maxHeight={Math.max(300, Math.min(560, height - 220))}>
           {course ? (
             <>
-              <Text style={styles.sectionLabel}>{tt("lsAllLessons")}</Text>
-              <View style={styles.exampleWrap}>
-                {listOrder.map((i) => {
-                  const l = course.chapter.lessons[i];
-                  const on = picked && i === lessonIdx;
-                  const parts = course.chapter.parts ?? [];
-                  const partIdx = parts.findIndex((p) => p.from === i);
-                  const part = partIdx >= 0 ? parts[partIdx] : null;
-                  // a chapter with parts is an accordion: one part's lessons open at a time
-                  const inPart = parts.length ? partOf(course.chapter, i)!.number - 1 : -1;
-                  const shown = !parts.length || openPart === inPart;
-                  const partLessons = part ? (parts[partIdx + 1]?.from ?? course.chapter.lessons.length) - part.from : 0;
-                  return (
-                    <Fragment key={i}>
-                    {part && (
-                      <Pressable
-                        onPress={() => setOpenPart((p) => (p === partIdx ? null : partIdx))}
-                        style={[styles.partHeader, openPart === partIdx && styles.partHeaderOn]}
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: openPart === partIdx }}
-                      >
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.partHeading}>
-                            {`${tt("lsPart").replace("{n}", String(partIdx + 1))} · ${label(part.title, lang)}`}
-                          </Text>
-                          <Text style={styles.partCount}>
-                            {tt("lsPartLessons").replace("{n}", String(partLessons))}
-                          </Text>
-                        </View>
-                        <Ionicons name={openPart === partIdx ? "chevron-up" : "chevron-down"} size={20} color={colors.forest} />
-                      </Pressable>
-                    )}
-                    {shown && (
-                    <Pressable onPress={() => goToLesson(i)} style={[styles.example, styles.lessonRow, on && styles.lessonRowOn]}>
-                      <Text style={[styles.lessonNum, on && { color: "white", backgroundColor: colors.forest }]}>{i + 1}</Text>
-                      <View style={{ flex: 1, gap: 4 }}>
-                        {/* the sentence first — the same words as the box and the picture —
-                            then the question about it */}
-                        {l === saidLesson && readingIdx >= 0 && scriptSentences === saidSentences ? (
-                          // the sentence being read stands out, so the child can follow along
-                          <Text style={styles.exampleText}>
-                            {saidSentences.map((s, si) => (
-                              <Text key={si} style={si === readingIdx ? styles.readingNow : styles.readingRest}>
-                                {s}
-                                {si < saidSentences.length - 1 ? " " : ""}
-                              </Text>
-                            ))}
-                          </Text>
-                        ) : (
-                          <Text style={styles.exampleText}>{l.say}</Text>
-                        )}
-                        {lessonVideo(l.id) && (
-                          <View style={styles.videoBadge}>
-                            <Ionicons name="videocam" size={12} color={colors.forestDark} />
-                            <Text style={styles.videoBadgeText}>Video</Text>
-                          </View>
-                        )}
-                      </View>
-                    </Pressable>
-                    )}
-                    </Fragment>
-                  );
-                })}
+              <View style={styles.listHead}>
+                <Ionicons name="list" size={20} color={L.navy} />
+                <Text style={styles.listHeadText}>{tt("lsAllLessons").toUpperCase()}</Text>
               </View>
+              {course.chapter.parts?.length ? (
+                // a chapter with parts: one card per part, one part open at a time
+                <View style={styles.exampleWrap}>
+                  {course.chapter.parts.map((part, pi) => {
+                    const parts = course.chapter.parts!;
+                    const end = parts[pi + 1]?.from ?? course.chapter.lessons.length;
+                    const idxs = Array.from({ length: end - part.from }, (_, k) => part.from + k);
+                    const open = openPart === pi;
+                    return (
+                      <View key={pi} style={[styles.partCard, open && styles.partCardOn]}>
+                        <Pressable
+                          onPress={() => setOpenPart((p) => (p === pi ? null : pi))}
+                          style={styles.partHead}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: open }}
+                        >
+                          <View style={[styles.partNum, open && styles.partNumOn]}>
+                            {open ? (
+                              <Ionicons name="play" size={15} color="white" style={{ marginLeft: 2 }} />
+                            ) : (
+                              <Text style={styles.partNumText}>{pi + 1}</Text>
+                            )}
+                          </View>
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text style={styles.partTitle} numberOfLines={1}>
+                              <Text style={{ color: open ? L.ink : L.blue }}>{tt("lsPart").replace("{n}", String(pi + 1))}</Text>
+                              {` · ${label(part.title, lang)}`}
+                            </Text>
+                            <Text style={styles.partLessons}>{tt("lsPartLessons").replace("{n}", String(idxs.length))}</Text>
+                          </View>
+                          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={L.navy} />
+                        </Pressable>
+                        {open &&
+                          idxs.map((i) => {
+                            const l = course.chapter.lessons[i];
+                            const on = picked && i === lessonIdx;
+                            const clip = !!lessonVideo(l.id);
+                            return (
+                              <View key={i} style={styles.partLesson}>
+                                <View style={styles.partThumb}>
+                                  <Image source={chapterPic(course.chapter, course.subject.id)} style={{ width: 64, height: 64 }} resizeMode="contain" />
+                                </View>
+                                <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
+                                  <Text style={styles.partLessonText} numberOfLines={on ? 6 : 4}>
+                                    {l.say}
+                                  </Text>
+                                  <Pressable
+                                    onPress={() => goToLesson(i)}
+                                    style={({ pressed }) => [styles.watchBtn, on && styles.watchBtnOn, pressed && { opacity: 0.9 }]}
+                                  >
+                                    <Ionicons name={clip ? "play" : "book-outline"} size={15} color="white" />
+                                    <Text style={styles.watchText}>{on ? "Now playing" : clip ? "Watch Video" : "Open lesson"}</Text>
+                                  </Pressable>
+                                </View>
+                              </View>
+                            );
+                          })}
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : (
+                // a chapter of one-sentence lessons: one card each, lessons with a clip first
+                <View style={styles.exampleWrap}>
+                  {listOrder.map((i) => {
+                    const l = course.chapter.lessons[i];
+                    const on = picked && i === lessonIdx;
+                    return (
+                      <Pressable key={i} onPress={() => goToLesson(i)} style={[styles.flatLesson, on && styles.partCardOn]}>
+                        <View style={[styles.partNum, on && styles.partNumOn]}>
+                          <Text style={[styles.partNumText, on && { color: "white" }]}>{i + 1}</Text>
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
+                          {l === saidLesson && readingIdx >= 0 && scriptSentences === saidSentences ? (
+                            // the sentence being read stands out, so the child can follow along
+                            <Text style={styles.flatLessonText}>
+                              {saidSentences.map((s, si) => (
+                                <Text key={si} style={si === readingIdx ? styles.readingNow : styles.readingRest}>
+                                  {s}
+                                  {si < saidSentences.length - 1 ? " " : ""}
+                                </Text>
+                              ))}
+                            </Text>
+                          ) : (
+                            <Text style={styles.flatLessonText}>{l.say}</Text>
+                          )}
+                          {lessonVideo(l.id) && (
+                            <View style={styles.videoBadge}>
+                              <Ionicons name="videocam" size={12} color={L.green} />
+                              <Text style={styles.videoBadgeText}>Video</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Ionicons name={isRTL(lang) ? "chevron-back" : "chevron-forward"} size={18} color={L.navy} />
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
             </>
           ) : (
             <>
@@ -1145,26 +1262,35 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   backBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: L.card,
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#0b3a82",
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   squareBtn: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: L.card,
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#0b3a82",
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  headerTitle: { color: colors.textDark, fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
+  headerPic: { width: 40, height: 40 },
+  leafTop: { position: "absolute", top: 70, right: -18, width: 110, height: 110, transform: [{ rotate: "-25deg" }], opacity: 0.95 },
+  leafBottom: { position: "absolute", bottom: 40, right: 6, width: 150, height: 150, transform: [{ rotate: "12deg" }] },
+  headerTitle: { color: L.ink, fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
   headerSub: { color: colors.textMid, fontSize: 13, marginTop: 3 },
   body: { paddingHorizontal: 16, paddingTop: 12, gap: 14, paddingBottom: 40 },
   bodyTablet: {
@@ -1290,15 +1416,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   buildToggleOn: { backgroundColor: colors.lime },
-  buildToggleText: { fontSize: 13.5, fontWeight: "700", color: colors.forestDark },
+  buildToggleText: { fontSize: 14, fontWeight: "800", color: "#0f7a3a" },
   buildReset: {
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingVertical: 11,
+    paddingHorizontal: 18,
     borderRadius: 999,
-    backgroundColor: "#e3eadf",
+    backgroundColor: L.greenSoft,
   },
   aiBtn: {
     flex: 1,
@@ -1448,13 +1574,87 @@ const styles = StyleSheet.create({
   },
   videoBadgeText: { fontSize: 11, fontWeight: "800", color: colors.forestDark },
   readAlong: {
-    backgroundColor: colors.card,
-    borderRadius: 14,
+    backgroundColor: L.card,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: L.line,
     paddingHorizontal: 16,
     paddingVertical: 14,
+    shadowColor: "#0b3a82",
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
   },
+  readAlongHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 },
+  readAlongHeadText: { flex: 1, fontSize: 17, fontWeight: "800", color: L.ink },
+  listHead: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4, marginBottom: 2 },
+  listHeadText: { fontSize: 13, fontWeight: "800", color: L.navy, letterSpacing: 0.8 },
+  partCard: {
+    backgroundColor: L.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: L.line,
+    overflow: "hidden",
+    shadowColor: "#0b3a82",
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  partCardOn: { backgroundColor: L.greenTint, borderColor: "#34c77b", borderWidth: 1.5 },
+  partHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
+  partNum: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#e2eefd",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  partNumOn: { backgroundColor: L.green },
+  partNumText: { fontSize: 15, fontWeight: "800", color: L.blue },
+  partTitle: { fontSize: 16, fontWeight: "800", color: L.ink },
+  partLessons: { fontSize: 12, color: L.mid, marginTop: 2 },
+  partLesson: { flexDirection: "row", gap: 12, paddingHorizontal: 14, paddingBottom: 14 },
+  partThumb: {
+    width: 96,
+    height: 96,
+    borderRadius: 14,
+    backgroundColor: "#d4f3e1",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  partLessonText: { fontSize: 14, lineHeight: 20, color: L.ink },
+  watchBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 7,
+    backgroundColor: L.green,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+  },
+  watchBtnOn: { backgroundColor: "#0f7a3a" },
+  watchText: { color: "white", fontSize: 14, fontWeight: "800" },
+  flatLesson: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: L.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: L.line,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    shadowColor: "#0b3a82",
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 1,
+  },
+  flatLessonText: { fontSize: 15, lineHeight: 21, color: L.ink, fontWeight: "600" },
   readAlongContent: { flexGrow: 0, paddingBottom: 12 },
   readAlongText: { fontSize: 17, lineHeight: 27, color: colors.textDark, fontWeight: "600" },
   hint: { fontSize: 12.5, color: colors.textMid, lineHeight: 19, marginTop: 10 },
@@ -1468,7 +1668,30 @@ const styles = StyleSheet.create({
   conceptNote: { fontSize: 12, color: colors.textMid, fontWeight: "600" },
   headerTitleWrap: {
     flex: 1,
+    minWidth: 0,
   },
+  headerInnerPhone: { gap: 8 },
+  // a phone: one white app bar (buttons, then the title) with a soft shadow
+  headerPhoneBar: {
+    backgroundColor: L.card,
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 8,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 22,
+    shadowColor: "#0b3a82",
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+    zIndex: 2,
+  },
+  barBtnPhone: { width: 36, height: 36, borderRadius: 18, backgroundColor: L.page, shadowOpacity: 0, elevation: 0 },
+  compactTitle: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 },
+  compactName: { flexShrink: 1, fontSize: 17, fontWeight: "800", color: L.ink },
+  compactMeta: { fontSize: 11.5, color: L.mid, marginTop: 1 },
+  childHeaderBare: { backgroundColor: "transparent", borderWidth: 0, paddingHorizontal: 0, paddingVertical: 0 },
+  headerTitleRowPhone: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10 },
   chapterActionRow: {
     flexDirection: "row",
     gap: 10,

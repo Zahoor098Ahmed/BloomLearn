@@ -3,10 +3,8 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { loadPasscode, hasPasscode, checkPasscode, setPasscode } from "../modules/passcode";
-import { colors, radius } from "../theme";
 import { useSettings } from "../context/SettingsContext";
 import { t } from "../modules/i18n";
-import IconSquare from "./IconSquare";
 import { useResponsive } from "../modules/responsive";
 
 /**
@@ -86,7 +84,7 @@ export default function PinGate({
     }, 120);
   }
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: P.page }} />;
   if (unlocked) return <>{children}</>;
 
   const subtitle = needsCreate
@@ -97,16 +95,27 @@ export default function PinGate({
   const errorText = needsCreate ? t("pgPasscodeMismatch", lang) : t("pgWrongPasscode", lang);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <SafeAreaView style={styles.wrap} edges={["top", "bottom"]}>
-        <Pressable onPress={onCancel} style={[styles.back, isTablet && styles.backTablet]} hitSlop={10}>
-          <Ionicons name="arrow-back" size={24} color={colors.textDark} />
-        </Pressable>
+    <View style={{ flex: 1, backgroundColor: P.page }}>
+      <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+        {/* app bar: back, and what this lock guards */}
+        <View style={styles.bar}>
+          <Pressable onPress={onCancel} style={styles.back} hitSlop={10} accessibilityLabel="Back">
+            <Ionicons name="chevron-back" size={22} color={P.navy} />
+          </Pressable>
+          <Text style={styles.barTitle} numberOfLines={1}>
+            {resolvedTitle}
+          </Text>
+          <View style={styles.barLock}>
+            <Ionicons name="shield-checkmark" size={18} color={P.blue} />
+          </View>
+        </View>
+        <View style={styles.wrap}>
 
         <View style={styles.center}>
           <View style={[styles.panel, isTablet && styles.panelTablet]}>
-            <IconSquare icon="lock-closed-outline" bg={colors.yellow} size={isTablet ? 72 : 64} />
-            <Text style={[styles.title, isTablet && styles.titleTablet]}>{resolvedTitle}</Text>
+            <View style={styles.lock}>
+              <Ionicons name="lock-closed" size={isTablet ? 32 : 28} color="white" />
+            </View>
             <Text style={[styles.sub, isTablet && styles.subTablet]}>{subtitle}</Text>
 
             <View style={styles.dots}>
@@ -122,7 +131,7 @@ export default function PinGate({
                 if (k === "del")
                   return (
                     <Pressable key={i} onPress={() => setEntry((e) => e.slice(0, -1))} style={[styles.key, isTablet && styles.keyTablet]}>
-                      <Ionicons name="backspace-outline" size={isTablet ? 25 : 22} color={colors.textMid} />
+                      <Ionicons name="backspace-outline" size={isTablet ? 25 : 22} color={P.mid} />
                     </Pressable>
                   );
                 return (
@@ -134,46 +143,77 @@ export default function PinGate({
             </View>
           </View>
         </View>
+        </View>
       </SafeAreaView>
     </View>
   );
 }
 
+// the bright blue look of Home and the lesson screens
+const P = { page: "#eef3fa", card: "#ffffff", line: "#e3eaf5", ink: "#0f1f3d", mid: "#5b6b86", navy: "#0b3a82", blue: "#1565d8", red: "#dc2626" };
+const shadow = {
+  shadowColor: "#0b3a82",
+  shadowOpacity: 0.08,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 5 },
+  elevation: 2,
+};
+
 const styles = StyleSheet.create({
-  wrap: { flex: 1, padding: 20 },
-  back: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20 },
-  backTablet: { width: 48, height: 48, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  wrap: { flex: 1, padding: 16, paddingTop: 20 },
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: P.card,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 22,
+    ...shadow,
+  },
+  barTitle: { flex: 1, textAlign: "center", fontSize: 18, fontWeight: "800", color: P.ink },
+  barLock: { width: 40, height: 40, borderRadius: 20, backgroundColor: P.page, alignItems: "center", justifyContent: "center" },
+  back: { width: 40, height: 40, alignItems: "center", justifyContent: "center", borderRadius: 20, backgroundColor: P.page },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
-  panel: { alignItems: "center", gap: 10 },
-  panelTablet: {
+  panel: {
     width: "100%",
-    maxWidth: 500,
-    paddingVertical: 34,
-    paddingHorizontal: 42,
+    maxWidth: 420,
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 28,
+    paddingHorizontal: 20,
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    shadowColor: "#173A2F",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
-    shadowRadius: 20,
-    elevation: 3,
+    borderColor: P.line,
+    backgroundColor: P.card,
+    ...shadow,
   },
-  title: { fontSize: 28, fontWeight: "800", color: colors.textDark, marginTop: 10, letterSpacing: -0.5 },
-  titleTablet: { fontSize: 32 },
-  sub: { fontSize: 15, color: colors.textMid, textAlign: "center", paddingHorizontal: 20 },
+  panelTablet: { maxWidth: 480, paddingVertical: 36, paddingHorizontal: 40 },
+  lock: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: P.blue,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 5,
+    borderColor: "#dbe8fb",
+  },
+  title: { fontSize: 26, fontWeight: "800", color: P.ink, marginTop: 8, letterSpacing: -0.4 },
+  titleTablet: { fontSize: 30 },
+  sub: { fontSize: 14.5, color: P.mid, textAlign: "center", paddingHorizontal: 12 },
   subTablet: { fontSize: 16 },
-  dots: { flexDirection: "row", gap: 16, marginTop: 18, marginBottom: 6 },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.border },
-  dotFull: { backgroundColor: colors.forest, borderColor: colors.forest },
-  dotError: { borderColor: colors.pinkDeep },
-  errText: { color: colors.pinkDeep, fontSize: 12, fontWeight: "600" },
-  pad: { width: 260, flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 20, justifyContent: "center" },
-  padTablet: { width: 300, gap: 12, marginTop: 24 },
-  key: { width: 76, height: 64, alignItems: "center", justifyContent: "center", borderRadius: radius },
-  keyTablet: { width: 92, height: 70, borderRadius: 20 },
-  keyNum: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  keyText: { fontSize: 24, fontWeight: "700", color: colors.textDark },
-  keyTextTablet: { fontSize: 27 },
+  dots: { flexDirection: "row", gap: 16, marginTop: 16, marginBottom: 4 },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: "#c9d6ea", backgroundColor: "#f4f7fc" },
+  dotFull: { backgroundColor: P.blue, borderColor: P.blue },
+  dotError: { borderColor: P.red },
+  errText: { color: P.red, fontSize: 12.5, fontWeight: "700" },
+  pad: { width: 252, flexDirection: "row", flexWrap: "wrap", gap: 14, marginTop: 18, justifyContent: "center" },
+  padTablet: { width: 282, gap: 16, marginTop: 22 },
+  key: { width: 70, height: 70, alignItems: "center", justifyContent: "center", borderRadius: 35 },
+  keyTablet: { width: 78, height: 78, borderRadius: 39 },
+  keyNum: { backgroundColor: "#f4f7fc", borderWidth: 1, borderColor: P.line },
+  keyText: { fontSize: 26, fontWeight: "800", color: P.navy },
+  keyTextTablet: { fontSize: 28 },
 });

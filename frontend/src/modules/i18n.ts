@@ -74,6 +74,8 @@ export type TKey =
   | 'wlTagline'
   | 'wlStart'
   | 'hmGoodMorning'
+  | 'hmTagline'
+  | 'hmAssigned'
   | 'hmGoodAfternoon'
   | 'hmGoodEvening'
   | 'hmHeroBtn'
@@ -310,9 +312,11 @@ const T: AllTranslations = {
     spBackboneHighlighted: 'Backbone highlighted', spNoBackbone: 'No backbone',
     tabHome: "Home",
     tabTalk: "Talk",
-    wlTagline: "Speak a sentence. See it as a picture.",
+    wlTagline: "Interactive English, Math & Science lessons with pictures and videos.",
     wlStart: "Get started",
     hmGoodMorning: "Good morning",
+    hmTagline: "Keep learning, keep growing 🚀",
+    hmAssigned: "Assigned",
     hmGoodAfternoon: "Good afternoon",
     hmGoodEvening: "Good evening",
     hmHeroBtn: "Start talking",
@@ -426,9 +430,9 @@ const T: AllTranslations = {
     prStreakShort: "Day streak",
     hmLocal: "Your practice is saved only on this device",
     stLibrarySub: "{n} pictures saved on this device",
-    hrKicker: "Picture Talk",
-    hrTitle: "Speak. See. Learn.",
-    hrBody: "Say a sentence and watch it turn into a picture — then learn English, Math and Science the same way.",
+    hrKicker: "Interactive Learning",
+    hrTitle: "Speak. Watch. Learn.",
+    hrBody: "Explore English, Math and Science lessons with pictures and videos — or speak a sentence to bring it to life.",
     hrHow: "How it works",
     hmSubjects: "Subjects",
     hmSubjectMeta: "Grades 1–5 · {n} chapters",
@@ -545,9 +549,11 @@ const T: AllTranslations = {
     spBigHint: "المشهد الفوري يعمل دون اتصال وهو الأساس دائماً. يرسم \"AI\" صورة حقيقية عند إعداد محرك في الإعدادات. يفهم: الألوان، الأحجام (small / big)، الأعداد، الأشياء ({things}…)، الأفعال (running, sitting…)، الأماكن (under, on, above, behind, in front of, beside, inside)، الأغراض ({objects}…).",
     tabHome: "الرئيسية",
     tabTalk: "تحدث",
-    wlTagline: "قل جملة. شاهدها صورة.",
+    wlTagline: "دروس تفاعلية في الإنجليزية والرياضيات والعلوم بالصور والفيديو.",
     wlStart: "ابدأ الآن",
     hmGoodMorning: "صباح الخير",
+    hmTagline: "استمر في التعلّم، استمر في النمو 🚀",
+    hmAssigned: "المخصّصة",
     hmGoodAfternoon: "مساء الخير",
     hmGoodEvening: "مساء الخير",
     hmHeroBtn: "ابدأ الكلام",
@@ -661,9 +667,9 @@ const T: AllTranslations = {
     prStreakShort: "أيام متتالية",
     hmLocal: "تدريبك محفوظ على هذا الجهاز فقط",
     stLibrarySub: "{n} صورة محفوظة على هذا الجهاز",
-    hrKicker: "الكلام المصوّر",
-    hrTitle: "تكلّم. شاهد. تعلّم.",
-    hrBody: "قل جملة وشاهدها تتحول إلى صورة — ثم تعلّم الإنجليزية والرياضيات والعلوم بنفس الطريقة.",
+    hrKicker: "تعلّم تفاعلي",
+    hrTitle: "تحدث. شاهد. تعلم.",
+    hrBody: "استكشف دروس الإنجليزية والرياضيات والعلوم بالصور والفيديو — أو قل أي جملة لتشاهدها تنبض بالحياة.",
     hrHow: "كيف يعمل",
     hmSubjects: "المواد",
     hmSubjectMeta: "الصفوف 1–5 · {n} فصلاً",

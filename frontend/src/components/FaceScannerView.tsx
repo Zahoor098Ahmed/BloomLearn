@@ -231,7 +231,7 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
   if (Platform.OS !== "web" && !permission?.granted) {
     return (
       <View style={[styles.permissionBox, circular && { width: size, height: size, borderRadius: size / 2 }]}>
-        <Ionicons name="camera-outline" size={32} color={colors.forest} />
+        <Ionicons name="camera-outline" size={32} color={"#1565d8"} />
         {!circular && (
           <>
             <Text style={styles.permTitle}>Camera Permission Required</Text>
@@ -357,7 +357,7 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
               pressed && { opacity: 0.85 },
             ]}
           >
-            <Ionicons name="scan" size={20} color={colors.forest} />
+            <Ionicons name="scan" size={20} color={"#1565d8"} />
             <Text style={styles.captureBtnText}>{actionLabel}</Text>
           </Pressable>
         </View>
@@ -372,11 +372,11 @@ const styles = StyleSheet.create({
   circleContainer: {
     alignSelf: "center",
     borderWidth: 4,
-    borderColor: colors.forest,
+    borderColor: "#1565d8",
     overflow: "hidden",
     position: "relative",
     backgroundColor: "#162820",
-    shadowColor: colors.forest,
+    shadowColor: "#1565d8",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
   },
   innerCircleReticle: {
     borderWidth: 1.5,
-    borderColor: "rgba(243, 227, 189, 0.75)",
+    borderColor: "rgba(219, 232, 251, 0.85)",
     borderStyle: "dashed",
     position: "absolute",
   },
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   captureBtnText: {
-    color: colors.forest,
+    color: "#1565d8",
     fontSize: 14,
     fontWeight: "800",
   },
@@ -537,7 +537,7 @@ const styles = StyleSheet.create({
   },
   permBtn: {
     marginTop: 16,
-    backgroundColor: colors.forest,
+    backgroundColor: "#1565d8",
     paddingVertical: 11,
     paddingHorizontal: 22,
     borderRadius: 14,
