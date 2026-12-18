@@ -156,6 +156,14 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
   const said = sameSentence(text);
   const saidLesson = said ? course.chapter.lessons.find((l) => sameSentence(l.say) === said) ?? null : null;
   const currentVideo = saidLesson ? lessonVideo(saidLesson.id) : null;
+  // tablet video lesson: the page itself does not scroll, so keep it at the
+  // top (on the web, focusing the video or a lesson can still nudge it down,
+  // hiding the Start over / Switch chapter buttons)
+  const pageRef = useRef<ScrollView>(null);
+  const pinPage = isTablet && !!currentVideo;
+  useEffect(() => {
+    if (pinPage) pageRef.current?.scrollTo({ y: 0, animated: false });
+  }, [pinPage, currentVideo]);
   // the sentence being read right now (by the clip or by read-aloud), highlighted in the lesson list
   const [readingIdx, setReadingIdx] = useState(-1);
   const saidSentences = useMemo(() => (saidLesson ? splitSentences(saidLesson.say) : []), [saidLesson]);
@@ -690,7 +698,16 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
 
         </View>
 
-        <ScrollView contentContainerStyle={[styles.body, isTablet && styles.bodyTablet]} keyboardShouldPersistTaps="handled" scrollEnabled={!isTablet || !currentVideo}>
+        <ScrollView
+          ref={pageRef}
+          contentContainerStyle={[styles.body, isTablet && styles.bodyTablet]}
+          keyboardShouldPersistTaps="handled"
+          scrollEnabled={!pinPage}
+          scrollEventThrottle={16}
+          onScroll={(e) => {
+            if (pinPage && e.nativeEvent.contentOffset.y > 0) pageRef.current?.scrollTo({ y: 0, animated: false });
+          }}
+        >
           <View style={[styles.learningLayout, isTablet && styles.learningLayoutTablet]}>
           <View style={[styles.pictureColumn, isTablet && styles.pictureColumnTablet]}>
           <View style={[styles.stageWrap, isTablet && styles.stageWrapTablet, isTablet && currentVideo ? { maxWidth: Math.max(360, Math.min(620, Math.round(((height - 400) * 16) / 9))) } : null]}>
@@ -829,7 +846,7 @@ export default function SentencePictureScreen({ initialText = "", lesson, onBack
           {!isTablet && startOverRow}
           </View>
 
-          <LessonPanel tablet={isTablet} top={startOverRow} maxHeight={Math.max(220, Math.min(520, height - 300))}>
+          <LessonPanel tablet={isTablet} top={startOverRow} maxHeight={Math.max(200, Math.min(520, height - 370))}>
           {course ? (
             <>
               <View style={styles.listHead}>
