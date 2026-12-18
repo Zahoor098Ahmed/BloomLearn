@@ -1,8 +1,16 @@
 import jpeg from "jpeg-js";
 import { Buffer } from "buffer";
 import type { ChildProfile } from "./childProfiles";
+import { detectFace } from "./faceDetect";
+import { faceEmbedding } from "./faceRecognizer";
+import { MIN_FACE_WIDTH, unitLength } from "./facePixels";
 
-export const SIMILARITY_THRESHOLD = 0.78;
+/**
+ * Two face prints at or above this cosine similarity are the same child.
+ * Tested (Dec 2026, 7 photos of 4 people, faces 130-220px wide): the same
+ * person scored 0.64-0.98, different people at most 0.31.
+ */
+export const SIMILARITY_THRESHOLD = 0.5;
 
 /**
  * 3x3 Gaussian smoothing filter (removes high-frequency camera sensor noise/shot grain).
@@ -249,107 +257,92 @@ export function extractEmbeddingFromGrayscale(rawGray: number[]): number[] | nul
   return normalizeEmbedding(features.slice(0, 128));
 }
 
+/** Bump when the photo-to-embedding steps change, so saved faces are re-read. */
+export const FACE_PIPELINE_VERSION = 4;
+
+function toGray(data: ArrayLike<number>): number[] {
+  const gray: number[] = new Array(48 * 48);
+  for (let i = 0; i < 48 * 48; i++) gray[i] = data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114;
+  return gray;
+}
+
+export { faceModelReady, warmUpFaceRecognizer } from "./faceRecognizer";
+
 /**
- * Preprocesses a camera photo:
- * 1. Center crop to 1:1 square (so face oval is centered)
- * 2. Resize to 48x48 pixels
- * 3. Read grayscale bytes via jpeg-js (or canvas on web)
- * 4. Generates normalized 128-dimensional embedding vector
+ * Turns a camera photo into a face print (192 numbers):
+ * 1. A face detector (ML Kit on a phone, MediaPipe in the browser) finds the
+ *    face; a photo with no face gives null, so an empty room never matches
+ * 2. A face too small to read (child far away) gives null too, so the
+ *    scanner simply tries again as they come closer
+ * 3. The face is cut out, turned straight (eyes level) and read by
+ *    MobileFaceNet, a real face-recognition model (faceRecognizer.ts /
+ *    .web.ts), so the print is the child's face only, whatever is behind them
+ *
+ * In an app build without the model (an APK made before it was added) it
+ * falls back to the old hand-made features of the centre square, which tell
+ * faces apart poorly (about 30 mistakes in 153 photo pairs).
  */
 export async function captureEmbedding(
   photoUri: string,
   dimensions?: { width: number; height: number }
 ): Promise<number[] | null> {
   try {
-    const w = dimensions?.width || 640;
-    const h = dimensions?.height || 480;
-    const cropSize = Math.min(w, h);
-    const originX = Math.max(0, Math.floor((w - cropSize) / 2));
-    const originY = Math.max(0, Math.floor((h - cropSize) / 2));
-
-    // Web execution: if in browser environment, decode directly using Canvas
-    if (typeof window !== "undefined" && typeof document !== "undefined") {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = 48;
-        canvas.height = 48;
-        const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        if (ctx) {
-          const img = new (window as any).Image();
-          img.crossOrigin = "anonymous";
-          await new Promise<void>((resolve, reject) => {
-            img.onload = () => resolve();
-            img.onerror = reject;
-            img.src = photoUri;
-          });
-
-          const sx = Math.max(0, (img.width - Math.min(img.width, img.height)) / 2);
-          const sy = Math.max(0, (img.height - Math.min(img.width, img.height)) / 2);
-          const sDim = Math.min(img.width, img.height);
-
-          ctx.drawImage(img, sx, sy, sDim, sDim, 0, 0, 48, 48);
-          const imgData = ctx.getImageData(0, 0, 48, 48);
-          const gray: number[] = new Array(48 * 48);
-          for (let i = 0; i < 48 * 48; i++) {
-            const r = imgData.data[i * 4];
-            const g = imgData.data[i * 4 + 1];
-            const b = imgData.data[i * 4 + 2];
-            gray[i] = r * 0.299 + g * 0.587 + b * 0.114;
-          }
-          return extractEmbeddingFromGrayscale(gray);
-        }
-      } catch {
-        /* fallback to expo-image-manipulator */
-      }
+    const box = await detectFace(photoUri);
+    if (box === null) return null; // no face in the picture
+    if (box && box.width < MIN_FACE_WIDTH) return null; // too far away: come closer
+    if (box) {
+      const emb = await faceEmbedding(photoUri, box, dimensions);
+      if (emb) return emb;
     }
-
-    // Native execution using expo-image-manipulator + jpeg-js
-    const { manipulateAsync, SaveFormat } = await import("expo-image-manipulator");
-    const manipulated = await manipulateAsync(
-      photoUri,
-      [
-        {
-          crop: {
-            originX,
-            originY,
-            width: cropSize,
-            height: cropSize,
-          },
-        },
-        {
-          resize: {
-            width: 48,
-            height: 48,
-          },
-        },
-      ],
-      {
-        base64: true,
-        format: SaveFormat.JPEG,
-        compress: 0.9,
-      }
-    );
-
-    if (!manipulated.base64) return null;
-
-    // Decode JPEG buffer using jpeg-js
-    const rawBuffer = Buffer.from(manipulated.base64, "base64");
-    const decoded = jpeg.decode(rawBuffer, { useTArray: true });
-    if (!decoded || !decoded.data) return null;
-
-    const gray: number[] = new Array(48 * 48);
-    for (let i = 0; i < 48 * 48; i++) {
-      const r = decoded.data[i * 4];
-      const g = decoded.data[i * 4 + 1];
-      const b = decoded.data[i * 4 + 2];
-      gray[i] = r * 0.299 + g * 0.587 + b * 0.114;
-    }
-
-    return extractEmbeddingFromGrayscale(gray);
+    return await centreCropEmbedding(photoUri);
   } catch (err) {
     console.warn("[faceEngine] captureEmbedding error:", err);
     return null;
   }
+}
+
+/** The old way: hand-made features of the centre square, shrunk to 48x48 grey. */
+async function centreCropEmbedding(photoUri: string): Promise<number[] | null> {
+  // Web: draw the centre square onto a 48x48 canvas
+  if (typeof window !== "undefined" && typeof document !== "undefined") {
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 48;
+      canvas.height = 48;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (ctx) {
+        const img = new (window as any).Image();
+        img.crossOrigin = "anonymous";
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = reject;
+          img.src = photoUri;
+        });
+        const sDim = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - sDim) / 2, (img.height - sDim) / 2, sDim, sDim, 0, 0, 48, 48);
+        return extractEmbeddingFromGrayscale(toGray(ctx.getImageData(0, 0, 48, 48).data));
+      }
+    } catch {
+      /* fall back to expo-image-manipulator */
+    }
+  }
+
+  // Phone: crop the centre square and shrink it
+  const { manipulateAsync, SaveFormat } = await import("expo-image-manipulator");
+  const info = await manipulateAsync(photoUri, []);
+  const side = Math.min(info.width, info.height);
+  const manipulated = await manipulateAsync(
+    photoUri,
+    [
+      { crop: { originX: Math.floor((info.width - side) / 2), originY: Math.floor((info.height - side) / 2), width: side, height: side } },
+      { resize: { width: 48, height: 48 } },
+    ],
+    { base64: true, format: SaveFormat.JPEG, compress: 0.9 }
+  );
+  if (!manipulated.base64) return null;
+  const decoded = jpeg.decode(Buffer.from(manipulated.base64, "base64"), { useTArray: true });
+  if (!decoded || !decoded.data) return null;
+  return extractEmbeddingFromGrayscale(toGray(decoded.data));
 }
 
 /**
@@ -386,12 +379,13 @@ export function mergeEmbeddings(samples: number[][]): number[] {
     merged[i] /= samples.length;
   }
 
-  return normalizeEmbedding(merged);
+  return unitLength(merged);
 }
 
 /**
  * Matches a live probe embedding against all enrolled children profiles.
- * Threshold: SIMILARITY_THRESHOLD = 0.58
+ * Children whose saved print came from an older pipeline are skipped (their
+ * numbers mean something else); they are re-read from their photo on load.
  */
 export function findMatch(
   probeEmb: number[],
@@ -403,6 +397,7 @@ export function findMatch(
   let highestScore = -1;
 
   for (const c of allChildren) {
+    if (!c.isStarter && c.biometricVersion !== FACE_PIPELINE_VERSION) continue;
     const vectors: number[][] = [];
     if (c.embedding && c.embedding.length > 0) {
       vectors.push(c.embedding);

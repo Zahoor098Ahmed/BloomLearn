@@ -16,6 +16,7 @@ import FaceScannerView from "../components/FaceScannerView";
 import {
   type ChildProfile,
   loadProfiles,
+  facesUpToDate,
   getCachedProfiles,
   setActiveChild,
   subscribeProfiles,
@@ -24,6 +25,8 @@ import {
   findMatch,
   SIMILARITY_THRESHOLD,
 } from "../modules/faceEngine";
+import { isFaceDetectorLoading } from "../modules/faceDetect";
+import { isFaceRecognizerLoading } from "../modules/faceRecognizer";
 import ChildEnrollmentModal from "../components/ChildEnrollmentModal";
 import BlueBackdrop from "../components/BlueBackdrop";
 import LanguageToggle from "../components/LanguageToggle";
@@ -62,6 +65,20 @@ export default function FaceAuthScreen({
   const isProcessingRef = useRef(false);
   const unrecogCountRef = useRef(0);
   const hasRedirectedRef = useRef(false);
+  // no face seen for 5 seconds: tell the child how to help the camera
+  const [noFaceHint, setNoFaceHint] = useState(false);
+  // the face finder / face model still loading (first open of the web app)
+  const [toolsLoading, setToolsLoading] = useState(isFaceDetectorLoading() || isFaceRecognizerLoading());
+  const lastFaceRef = useRef(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => {
+      const loading = isFaceDetectorLoading() || isFaceRecognizerLoading();
+      setToolsLoading(loading);
+      if (loading) lastFaceRef.current = Date.now(); // the 5 s start once it can look
+      setNoFaceHint(!loading && Date.now() - lastFaceRef.current > 5000);
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
 
   const hour = new Date().getHours();
   const greeting = ar
@@ -87,6 +104,14 @@ export default function FaceAuthScreen({
       ? ar
         ? "تم اكتشاف وجه جديد!"
         : "New Face Detected!"
+      : toolsLoading
+      ? ar
+        ? "جارٍ تجهيز الكاميرا..."
+        : "Getting the camera ready..."
+      : noFaceHint
+      ? ar
+        ? "اقترب من الكاميرا"
+        : "Come closer to the camera"
       : ar
       ? "جارٍ مسح الوجه..."
       : "Scanning Face...";
@@ -108,6 +133,14 @@ export default function FaceAuthScreen({
       ? ar
         ? "جارٍ فحص الوجه..."
         : "Checking face..."
+      : toolsLoading
+      ? ar
+        ? "لحظة واحدة، جارٍ تحميل التعرّف على الوجه"
+        : "One moment, loading face recognition"
+      : noFaceHint
+      ? ar
+        ? "انظر مباشرة إلى الكاميرا في مكان مضيء"
+        : "Look straight at the camera, in good light"
       : ar
       ? "انظر مباشرة إلى الكاميرا"
       : "Look directly at the camera";
@@ -137,6 +170,8 @@ export default function FaceAuthScreen({
   }, [settings.language]);
 
   async function handleProbeVector(probeVector: number[], photoUri?: string) {
+    lastFaceRef.current = Date.now();
+    setNoFaceHint(false);
     if (
       isProcessingRef.current ||
       analyzing ||
@@ -152,7 +187,12 @@ export default function FaceAuthScreen({
 
     try {
       // 100% On-Device mathematical feature vector matching via faceEngine (Threshold = 0.78)
-      const match = findMatch(probeVector, profiles);
+      let match = findMatch(probeVector, profiles);
+      if (!match) {
+        // saved faces may still be being re-read with the new face model
+        await facesUpToDate();
+        match = findMatch(probeVector, getCachedProfiles());
+      }
 
       if (match && match.score >= SIMILARITY_THRESHOLD) {
         unrecogCountRef.current = 0;
@@ -176,9 +216,13 @@ export default function FaceAuthScreen({
 
         setTimeout(() => {
           if (match.child) onSuccess(match.child);
-        }, 1200);
+        }, 700);
+      } else if (++unrecogCountRef.current < 2) {
+        // one unknown frame can be a blurry or turned face: look once more
+        // before deciding this is a new child
+        setStatusMode("scanning");
       } else {
-        // Face detected, but does not match any enrolled child profile -> DIRECT REDIRECT to Add Child
+        // Face detected twice, but matches no enrolled child -> open Add Child
         hasRedirectedRef.current = true;
         unrecogCountRef.current = 0;
         setStatusMode("newFace");

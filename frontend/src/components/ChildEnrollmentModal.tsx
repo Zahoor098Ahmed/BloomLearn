@@ -27,6 +27,7 @@ import {
   mergeEmbeddings,
   findMatch,
   SIMILARITY_THRESHOLD,
+  FACE_PIPELINE_VERSION,
 } from "../modules/faceEngine";
 import { useSettings } from "../context/SettingsContext";
 import { speak } from "../modules/tts";
@@ -354,7 +355,7 @@ export default function ChildEnrollmentModal({
       avatarIcon: "person",
       photoUrl: keptPhoto,
       embedding: mergedEmbedding,
-      biometricVersion: 2,
+      biometricVersion: FACE_PIPELINE_VERSION,
       prescription,
       faceEnrollment: {
         enrolledAt: new Date().toISOString(),

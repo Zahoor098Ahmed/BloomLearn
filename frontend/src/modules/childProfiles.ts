@@ -3,7 +3,7 @@ import type { Grade, SubjectId } from "./curriculum";
 import { switchChildForProgress } from "./progress";
 import { switchChildForHistory } from "./history";
 
-import { generateFeatureVectorFromString } from "./faceEngine";
+import { generateFeatureVectorFromString, FACE_PIPELINE_VERSION } from "./faceEngine";
 import { removePhoto } from "./photoStore";
 import { switchChildForSettings, removeChildSettings } from "./storage";
 
@@ -151,29 +151,9 @@ export async function loadProfiles(): Promise<ChildProfile[]> {
     const raw = await AsyncStorage.getItem(PROFILES_KEY);
     if (raw) {
       cachedProfiles = JSON.parse(raw);
-      // Auto-migrate to high-accuracy Version 2 biometrics if photo exists
-      let migrated = false;
-      for (const p of cachedProfiles) {
-        if (p.photoUrl && p.biometricVersion !== 2) {
-          try {
-            const { captureEmbedding } = await import("./faceEngine");
-            const newVec = await captureEmbedding(p.photoUrl);
-            if (newVec) {
-              p.embedding = newVec;
-              if (p.faceEnrollment) {
-                p.faceEnrollment.featureVectors = [newVec];
-              }
-              p.biometricVersion = 2;
-              migrated = true;
-            }
-          } catch {
-            // Keep existing embedding if photo is unreadable
-          }
-        }
-      }
-      if (migrated) {
-        await AsyncStorage.setItem(PROFILES_KEY, JSON.stringify(cachedProfiles));
-      }
+      // saved faces from an older face model are re-read in the background,
+      // so the app (and the camera) never waits for it
+      migrateFaces();
     } else {
       // Seed initial profiles so parents immediately see Child A & Child B with doctor plans
       cachedProfiles = createStarterProfiles();
@@ -193,6 +173,54 @@ export async function loadProfiles(): Promise<ChildProfile[]> {
     cachedActiveId = null;
   }
   return cachedProfiles;
+}
+
+let migrating = false;
+let migration: Promise<void> = Promise.resolve();
+
+/** Resolves once saved faces have been re-read with the current face model. */
+export function facesUpToDate(): Promise<void> {
+  return migration;
+}
+
+/**
+ * Re-read saved faces with the current face model (only once it has loaded,
+ * so an app build without it never overwrites good prints). Children are
+ * updated one by one; listeners hear about it when it is done.
+ */
+function migrateFaces(): Promise<void> {
+  if (!migrating) migration = runMigration();
+  return migration;
+}
+
+async function runMigration(): Promise<void> {
+  const stale = cachedProfiles.filter((p) => p.photoUrl && p.biometricVersion !== FACE_PIPELINE_VERSION);
+  if (!stale.length) return;
+  migrating = true;
+  try {
+    const { captureEmbedding, faceModelReady } = await import("./faceEngine");
+    if (!(await faceModelReady())) return;
+    let migrated = false;
+    for (const p of stale) {
+      try {
+        const newVec = await captureEmbedding(p.photoUrl!);
+        if (newVec) {
+          p.embedding = newVec;
+          if (p.faceEnrollment) p.faceEnrollment.featureVectors = [newVec];
+          p.biometricVersion = FACE_PIPELINE_VERSION;
+          migrated = true;
+        }
+      } catch {
+        // keep the old print if the photo is unreadable
+      }
+    }
+    if (migrated) {
+      await AsyncStorage.setItem(PROFILES_KEY, JSON.stringify(cachedProfiles));
+      notifyListeners();
+    }
+  } finally {
+    migrating = false;
+  }
 }
 
 export function getCachedProfiles(): ChildProfile[] {

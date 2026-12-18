@@ -14,9 +14,11 @@ import { colors } from "../theme";
 import {
   extractEmbeddingFromGrayscale,
   captureEmbedding,
+  warmUpFaceRecognizer,
   generateFeatureVectorFromString,
 } from "../modules/faceEngine";
 import { useSettings } from "../context/SettingsContext";
+import { warmUpFaceDetector } from "../modules/faceDetect";
 
 export interface FaceScannerRef {
   capture: () => Promise<void>;
@@ -86,8 +88,9 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: cameraFacing === "front" ? "user" : "environment",
-            width: { ideal: 640 },
-            height: { ideal: 480 },
+            // a sharper picture: the face has more pixels when the child sits back
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
           },
           audio: false,
         });
@@ -130,53 +133,63 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
     }
   }, [cameraFacing]);
 
+  // load the face finder while the camera starts, so the first scan is quick
+  useEffect(() => {
+    warmUpFaceDetector();
+    warmUpFaceRecognizer();
+    warmUpFaceRecognizer();
+  }, []);
+
   // one photo at a time: overlapping takePictureAsync calls fail on Android
   const capturingRef = useRef(false);
   const failuresRef = useRef(0);
 
   // Frame capture & feature descriptor generation (100% on-device faceEngine)
+  // one browser frame: a preview photo plus the face print
+  async function captureWeb() {
+    if (!webVideoRef.current) return;
+    const video = webVideoRef.current;
+    if (!video.videoWidth || !video.videoHeight) return;
+
+    const minDim = Math.min(video.videoWidth, video.videoHeight);
+    const sx = Math.max(0, (video.videoWidth - minDim) / 2);
+    const sy = Math.max(0, (video.videoHeight - minDim) / 2);
+
+    // 1. High-resolution canvas for crisp photo preview (240x240)
+    const previewCanvas = document.createElement("canvas");
+    previewCanvas.width = 240;
+    previewCanvas.height = 240;
+    const pCtx = previewCanvas.getContext("2d");
+    if (pCtx) {
+      pCtx.drawImage(video, sx, sy, minDim, minDim, 0, 0, 240, 240);
+    }
+    const photoDataUrl = previewCanvas.toDataURL("image/jpeg", 0.85);
+
+    // 2. The whole frame goes to the face engine: it finds the face first, so the
+    //    child is recognised whether they stand close or further away
+    const frame = webCanvasRef.current || document.createElement("canvas");
+    webCanvasRef.current = frame;
+    frame.width = video.videoWidth;
+    frame.height = video.videoHeight;
+    const fCtx = frame.getContext("2d");
+    if (!fCtx) return;
+    fCtx.drawImage(video, 0, 0);
+    const vector = await captureEmbedding(frame.toDataURL("image/jpeg", 0.92));
+    if (!vector) return; // no face in view (or a blank wall): try again on the next scan
+
+    onCaptureVector(vector, photoDataUrl);
+  }
+
   async function captureNow() {
     if (Platform.OS === "web") {
-      if (!webVideoRef.current) return;
-      const video = webVideoRef.current;
-      if (!video.videoWidth || !video.videoHeight) return;
-
-      const minDim = Math.min(video.videoWidth, video.videoHeight);
-      const sx = Math.max(0, (video.videoWidth - minDim) / 2);
-      const sy = Math.max(0, (video.videoHeight - minDim) / 2);
-
-      // 1. High-resolution canvas for crisp photo preview (240x240)
-      const previewCanvas = document.createElement("canvas");
-      previewCanvas.width = 240;
-      previewCanvas.height = 240;
-      const pCtx = previewCanvas.getContext("2d");
-      if (pCtx) {
-        pCtx.drawImage(video, sx, sy, minDim, minDim, 0, 0, 240, 240);
+      // finding the face takes a moment: never run two at once
+      if (capturingRef.current) return;
+      capturingRef.current = true;
+      try {
+        await captureWeb();
+      } finally {
+        capturingRef.current = false;
       }
-      const photoDataUrl = previewCanvas.toDataURL("image/jpeg", 0.85);
-
-      // 2. 48x48 canvas for 128D mathematical embedding
-      const canvas = webCanvasRef.current || document.createElement("canvas");
-      webCanvasRef.current = canvas;
-      canvas.width = 48;
-      canvas.height = 48;
-
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return;
-
-      ctx.drawImage(video, sx, sy, minDim, minDim, 0, 0, 48, 48);
-      const imgData = ctx.getImageData(0, 0, 48, 48);
-      const gray: number[] = new Array(48 * 48);
-      for (let i = 0; i < 48 * 48; i++) {
-        const r = imgData.data[i * 4];
-        const g = imgData.data[i * 4 + 1];
-        const b = imgData.data[i * 4 + 2];
-        gray[i] = r * 0.299 + g * 0.587 + b * 0.114;
-      }
-      const vector = extractEmbeddingFromGrayscale(gray);
-      if (!vector) return; // Blank Wall Guard triggered: reject flat/empty frames
-
-      onCaptureVector(vector, photoDataUrl);
       return;
     }
 
@@ -187,13 +200,19 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
         const photo = await nativeCameraRef.current.takePictureAsync({
           quality: 0.6,
           skipProcessing: false,
-          shutterSound: false, // it scans every 1.5s — no clicking
+          shutterSound: false, // it scans every second — no clicking
         });
         failuresRef.current = 0;
         if (photo?.uri) {
-          const vector = await captureEmbedding(photo.uri, {
-            width: photo.width,
-            height: photo.height,
+          // a full camera photo is ~12 megapixels: finding and reading the
+          // face on a 720px copy is several times faster and just as good
+          const { manipulateAsync, SaveFormat } = await import("expo-image-manipulator");
+          const small = photo.width > 720
+            ? await manipulateAsync(photo.uri, [{ resize: { width: 720 } }], { format: SaveFormat.JPEG, compress: 0.9 })
+            : photo;
+          const vector = await captureEmbedding(small.uri, {
+            width: small.width,
+            height: small.height,
           });
           if (vector) {
             onCaptureVector(vector, photo.uri);
@@ -211,11 +230,12 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
   // Auto scan interval
   useEffect(() => {
     if (!autoScan || !ready || isScanning) return;
+    captureNow(); // first look straight away, then every second
     const timer = setInterval(() => {
       if (!isScanning) {
         captureNow();
       }
-    }, 1500);
+    }, 1000); // a scan takes well under a second
     return () => clearInterval(timer);
   }, [autoScan, ready, isScanning]);
 

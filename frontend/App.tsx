@@ -18,6 +18,8 @@ import PrivacyScreen from "./src/screens/PrivacyScreen";
 import SubjectScreen from "./src/screens/SubjectScreen";
 import FaceAuthScreen from "./src/screens/FaceAuthScreen";
 import type { SubjectId } from "./src/modules/curriculum";
+import { warmUpFaceDetector } from "./src/modules/faceDetect";
+import { warmUpFaceRecognizer } from "./src/modules/faceRecognizer";
 
 type Screen = Tab | "subject" | "settings" | "help" | "privacy" | "face-auth";
 
@@ -38,6 +40,9 @@ function AppInner() {
 
   useEffect(() => {
     loadPasscode();
+    // load the face finder and face model now, so the first scan is quick
+    warmUpFaceDetector();
+    warmUpFaceRecognizer();
   }, []);
 
   function go(next: Screen) {

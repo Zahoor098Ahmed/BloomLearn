@@ -1,4 +1,5 @@
 import {
+  FACE_PIPELINE_VERSION,
   SIMILARITY_THRESHOLD,
   normalizeEmbedding,
   extractEmbeddingFromGrayscale,
@@ -76,6 +77,7 @@ const profiles: ChildProfile[] = [
     age: 6,
     avatarIcon: "🦁",
     embedding: ahmedEmb,
+    biometricVersion: FACE_PIPELINE_VERSION,
     prescription: {
       prescribedBy: "Dr. Fatima",
       notes: "Doctor prescribed Grade 1 Math counting focus.",
@@ -93,6 +95,7 @@ const profiles: ChildProfile[] = [
     age: 7,
     avatarIcon: "🌸",
     embedding: saraEmb,
+    biometricVersion: FACE_PIPELINE_VERSION,
     prescription: {
       prescribedBy: "Dr. Bilal",
       notes: "Doctor prescribed English prepositions & Science exploration.",
@@ -159,6 +162,9 @@ const childProbeEmb = extractEmbeddingFromGrayscale(childProbe)!;
 const adultSelfSim = cosineSimilarity(adultProbeEmb, adultEmb);
 const childSelfSim = cosineSimilarity(childProbeEmb, childEmb);
 const crossSim = cosineSimilarity(childProbeEmb, adultEmb);
+// the hand-made features are now only the fallback for app builds without the
+// face model; they were always used with their own, stricter 0.78 limit
+const FALLBACK_THRESHOLD = 0.78;
 
 if (adultSelfSim < SIMILARITY_THRESHOLD) {
   throw new Error(`Adult self similarity (${adultSelfSim}) should be >= ${SIMILARITY_THRESHOLD}!`);
@@ -166,13 +172,13 @@ if (adultSelfSim < SIMILARITY_THRESHOLD) {
 if (childSelfSim < SIMILARITY_THRESHOLD) {
   throw new Error(`Child self similarity (${childSelfSim}) should be >= ${SIMILARITY_THRESHOLD}!`);
 }
-if (crossSim >= SIMILARITY_THRESHOLD) {
-  throw new Error(`Child cross similarity to Adult (${crossSim}) must be REJECTED (< ${SIMILARITY_THRESHOLD})!`);
+if (crossSim >= FALLBACK_THRESHOLD) {
+  throw new Error(`Child cross similarity to Adult (${crossSim}) must be REJECTED (< ${FALLBACK_THRESHOLD})!`);
 }
 
 console.log(`  ✔ Adult self-match passed: score=${adultSelfSim.toFixed(4)} >= ${SIMILARITY_THRESHOLD}`);
 console.log(`  ✔ Child self-match passed: score=${childSelfSim.toFixed(4)} >= ${SIMILARITY_THRESHOLD}`);
-console.log(`  ✔ Child scanning Adult profile REJECTED: score=${crossSim.toFixed(4)} < ${SIMILARITY_THRESHOLD}`);
+console.log(`  ✔ Child scanning Adult profile REJECTED: score=${crossSim.toFixed(4)} < ${FALLBACK_THRESHOLD}`);
 
 // 8. Duplicate Face Conflict Guard: Child A shown when enrolling Child B
 const existingEnrolledProfiles: ChildProfile[] = [
@@ -182,6 +188,7 @@ const existingEnrolledProfiles: ChildProfile[] = [
     age: 6,
     avatarIcon: "🦁",
     embedding: adultEmb,
+    biometricVersion: FACE_PIPELINE_VERSION,
     prescription: {
       notes: "Doctor plan for Child A",
       assignedSubjects: ["math"],
