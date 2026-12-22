@@ -19,3 +19,7 @@ yarn-error.*
 
 # local env files
 .env*.local
+
+# Presentations and demo videos (keep out of GitHub)
+/*.pdf
+/*.mp4

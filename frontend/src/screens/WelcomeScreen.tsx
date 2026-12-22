@@ -14,8 +14,8 @@ interface Props {
 }
 
 const FEATURES: { icon: keyof typeof Ionicons.glyphMap; tint: string; bg: string; title: TKey; sub: TKey }[] = [
-  { icon: "mic-outline", tint: colors.greenDeep, bg: colors.green, title: "lnSlide2Title", sub: "lnSlide2Sub" },
-  { icon: "image-outline", tint: colors.pinkDeep, bg: colors.pink, title: "lnSlide3Title", sub: "lnSlide3Sub" },
+  { icon: "book-outline", tint: colors.greenDeep, bg: colors.green, title: "lnSlide2Title", sub: "lnSlide2Sub" },
+  { icon: "play-circle-outline", tint: colors.pinkDeep, bg: colors.pink, title: "lnSlide3Title", sub: "lnSlide3Sub" },
   { icon: "volume-high-outline", tint: colors.yellowDeep, bg: colors.yellow, title: "lnSlide4Title", sub: "lnSlide4Sub" },
 ];
 
