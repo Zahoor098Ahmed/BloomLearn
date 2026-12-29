@@ -66,6 +66,7 @@ export default function FaceAuthScreen({
   const unrecogCountRef = useRef(0);
   const hasRedirectedRef = useRef(false);
   const capturedFaceRef = useRef<{ photo?: string; vector?: number[] } | null>(null);
+  const unrecogStartRef = useRef<number | null>(null);
   const scannerRef = useRef<FaceScannerRef>(null);
   // no face seen for 5 seconds: tell the child how to help the camera
   const [noFaceHint, setNoFaceHint] = useState(false);
@@ -195,21 +196,22 @@ export default function FaceAuthScreen({
     setShowAddModal(true);
   }
 
-  // Wait 3 seconds once the face tools are ready: if no registered child matches in 3s,
-  // redirect directly to Add Child and reuse the captured face from this screen.
+  // If no face is seen for > 2.5s, reset the unrecognized-face timer so an empty camera never redirects
   useEffect(() => {
-    if (toolsLoading || showAddModal || result?.recognized || hasRedirectedRef.current) return;
-    const timer = setTimeout(() => {
-      if (hasRedirectedRef.current || result?.recognized || showAddModal) return;
-      void openAddChildWithFace(true);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, [toolsLoading, showAddModal, result?.recognized, settings.language]);
+    if (showAddModal || result?.recognized || hasRedirectedRef.current) return;
+    const id = setInterval(() => {
+      if (unrecogStartRef.current && Date.now() - lastFaceRef.current > 2500) {
+        unrecogStartRef.current = null;
+        capturedFaceRef.current = null;
+      }
+    }, 500);
+    return () => clearInterval(id);
+  }, [showAddModal, result?.recognized]);
 
   async function handleProbeVector(probeVector: number[], photoUri?: string) {
     lastFaceRef.current = Date.now();
     setNoFaceHint(false);
-    // Always record the latest face frame so openAddChildWithFace can reuse it even during redirect
+    // Always record the latest face frame so openAddChildWithFace can reuse it
     capturedFaceRef.current = { photo: photoUri, vector: probeVector };
     if (
       isProcessingRef.current ||
@@ -235,6 +237,7 @@ export default function FaceAuthScreen({
 
       if (match && match.score >= SIMILARITY_THRESHOLD) {
         unrecogCountRef.current = 0;
+        unrecogStartRef.current = null;
         capturedFaceRef.current = null;
         setResult({
           recognized: true,
@@ -258,9 +261,18 @@ export default function FaceAuthScreen({
           if (match.child) onSuccess(match.child);
         }, 700);
       } else {
-        // Save the captured face so the 3-second redirect reuses it in Add Child (no second face scan needed)
+        // A real face IS in front of the camera, but does not match any registered child.
+        // Start a 3-second window; if still unrecognized after 3s, open Add Child with this face.
         capturedFaceRef.current = { photo: photoUri, vector: probeVector };
-        setStatusMode("scanning");
+        if (!unrecogStartRef.current) {
+          unrecogStartRef.current = Date.now();
+          setStatusMode("scanning");
+        } else if (Date.now() - unrecogStartRef.current >= 3000) {
+          unrecogStartRef.current = null;
+          void openAddChildWithFace(true);
+        } else {
+          setStatusMode("scanning");
+        }
       }
     } catch (err) {
       console.warn("[FaceAuth] Error matching:", err);
@@ -418,6 +430,7 @@ export default function FaceAuthScreen({
           setShowAddModal(false);
           setUnrecognizedFace(null);
           capturedFaceRef.current = null;
+          unrecogStartRef.current = null;
           unrecogCountRef.current = 0;
           setStatusMode("scanning");
           setTimeout(() => {

@@ -416,7 +416,7 @@ const SCIENCE: Subject = {
   grades: SCIENCE_GRADES,
 };
 
-export const SUBJECT_LIST: Subject[] = [ENGLISH, MATH, SCIENCE];
+export const SUBJECT_LIST: Subject[] = [SCIENCE, ENGLISH, MATH];
 
 // every lesson gets a stable id: its own, or its chapter and place ("sc1-plants-016"),
 // so per-lesson things like a video clip can be keyed by it
