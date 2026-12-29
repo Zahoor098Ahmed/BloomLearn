@@ -26,11 +26,14 @@ export default function ProfileAvatar({
         { width: size, height: size, borderRadius: size / 2, backgroundColor, borderColor, borderWidth },
       ]}
     >
+      {/* Child photo hidden for now — show icon only; uncomment below to restore real photo
       {uri ? (
         <Image source={{ uri }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
       ) : (
         <Ionicons name="person" size={size * 0.52} color={iconColor} />
       )}
+      */}
+      <Ionicons name="person" size={size * 0.52} color={iconColor} />
     </View>
   );
 }

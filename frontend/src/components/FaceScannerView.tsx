@@ -258,7 +258,7 @@ const FaceScannerView = forwardRef<FaceScannerRef, Props>(function FaceScannerVi
           <>
             <Text style={styles.permTitle}>{ar ? "مطلوب إذن الكاميرا" : "Camera Permission Required"}</Text>
             <Text style={styles.permSub}>
-              {ar ? "نحتاج إلى الكاميرا للتعرّف على وجه الطفل وتحميل خطة الطبيب الخاصة به." : "Camera access is needed to recognize child faces and load their doctor plans."}
+              {ar ? "نحتاج إلى الكاميرا للتعرّف على وجه الطفل وتحميل خطة المعلم الخاصة به." : "Camera access is needed to recognize child faces and load their teacher plans."}
             </Text>
           </>
         )}

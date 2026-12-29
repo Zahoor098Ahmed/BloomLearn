@@ -162,8 +162,8 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
                   </Text>
                   <Text style={styles.cardMeta} numberOfLines={1}>
                     {rtl
-                      ? `الصف ${child.prescription.assignedGrade} • خطة الطبيب مفعّلة`
-                      : `Grade ${child.prescription.assignedGrade} • Doctor Prescription Active`}
+                      ? `الصف ${child.prescription.assignedGrade} • خطة المعلم مفعّلة`
+                      : `Grade ${child.prescription.assignedGrade} • Teacher Plan Active`}
                   </Text>
                 </View>
                 {onSwitchChild && (
@@ -181,7 +181,7 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
               {child.prescription && (
                 <View style={[styles.card, styles.rxCard, wide && { flex: 1 }]}>
                   <View style={styles.rxBadge}>
-                    <Text style={styles.rxBadgeText}>{initials(child.prescription.prescribedBy || "Doctor")}</Text>
+                    <Text style={styles.rxBadgeText}>{initials(child.prescription.prescribedBy || "Teacher")}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.cardName} numberOfLines={1}>

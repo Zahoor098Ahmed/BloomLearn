@@ -266,8 +266,8 @@ export default function SubjectScreen({ subjectId, onBack, onOpenChapter }: Prop
                       </Text>
                       {isDrFocus && (
                         <View style={styles.drBadge}>
-                          <Ionicons name="medkit" size={11} color={C.green} />
-                          <Text style={styles.drBadgeText}>{rtl ? "بوصفة الطبيب" : "Doctor Prescribed"}</Text>
+                          <Ionicons name="school" size={11} color={C.green} />
+                          <Text style={styles.drBadgeText}>{rtl ? "توصية المعلم" : "Teacher Focus"}</Text>
                         </View>
                       )}
                       <Text style={styles.chapterSub} numberOfLines={1}>

@@ -125,8 +125,8 @@ export default function ProgressScreen({ onOpenSubject, onOpenChapter }: Props) 
                     </Text>
                   </View>
                   <View style={[styles.chip, styles.drBadge]}>
-                    <Ionicons name="medkit" size={13} color="white" />
-                    <Text style={styles.drBadgeText}>{ar ? "خطة الطبيب" : "Doctor Plan"}</Text>
+                    <Ionicons name="school" size={13} color="white" />
+                    <Text style={styles.drBadgeText}>{ar ? "خطة المعلم" : "Teacher Plan"}</Text>
                   </View>
                 </View>
               </View>

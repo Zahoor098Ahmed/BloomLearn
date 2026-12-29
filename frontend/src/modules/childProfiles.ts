@@ -105,8 +105,8 @@ export function createStarterProfiles(): ChildProfile[] {
       isStarter: true,
       embedding: ahmedEmb,
       prescription: {
-        prescribedBy: "Dr. Fatima (Speech & Math Clinic)",
-        notes: "Doctor prescribed focus on Grade 1 Math & visual counting. Do daily counting sums.",
+        prescribedBy: "Ms. Fatima (Math Teacher)",
+        notes: "Teacher recommended focus on Grade 1 Math & visual counting. Do daily counting sums.",
         assignedSubjects: ["math"],
         assignedGrade: 1,
         focusChapterIds: ["math-count-5", "math-add-5"],
@@ -128,8 +128,8 @@ export function createStarterProfiles(): ChildProfile[] {
       isStarter: true,
       embedding: saraEmb,
       prescription: {
-        prescribedBy: "Dr. Bilal (Language Therapy)",
-        notes: "Doctor prescribed English prepositions, sentence formation, and Science exploration.",
+        prescribedBy: "Mr. Bilal (English & Science Teacher)",
+        notes: "Teacher recommended English prepositions, sentence formation, and Science exploration.",
         assignedSubjects: ["english", "science"],
         assignedGrade: 1,
         focusChapterIds: ["eng-prepositions", "sci-senses"],

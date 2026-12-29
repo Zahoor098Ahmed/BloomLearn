@@ -10,36 +10,55 @@ import type { LanguageCode } from "../types";
 const SUBJECT_AR: Record<string, string> = { english: "الإنجليزية", math: "الرياضيات", science: "العلوم" };
 const SUBJECT_EN: Record<string, string> = { english: "English", math: "Math", science: "Science" };
 
-const KNOWN_AR: Record<string, string> = {
-  "Parent / Doctor Plan": "خطة الوالدين / الطبيب",
-  "Doctor's plan": "خطة الطبيب",
-  "Dr. Fatima (Speech & Math Clinic)": "د. فاطمة (عيادة النطق والرياضيات)",
-  "Dr. Bilal (Language Therapy)": "د. بلال (علاج اللغة)",
+const KNOWN_EN: Record<string, string> = {
+  "Parent / Doctor Plan": "Parent / Teacher Plan",
+  "Doctor's plan": "Teacher's plan",
+  "Dr. Fatima (Speech & Math Clinic)": "Ms. Fatima (Math Teacher)",
+  "Dr. Bilal (Language Therapy)": "Mr. Bilal (English & Science Teacher)",
   "Doctor prescribed focus on Grade 1 Math & visual counting. Do daily counting sums.":
-    "وصف الطبيب التركيز على رياضيات الصف الأول والعد بالصور. حلّ مسائل عدّ يوميًا.",
+    "Teacher recommended focus on Grade 1 Math & visual counting. Do daily counting sums.",
   "Doctor prescribed English prepositions, sentence formation, and Science exploration.":
-    "وصف الطبيب حروف الجر الإنجليزية وتكوين الجمل واستكشاف العلوم.",
+    "Teacher recommended English prepositions, sentence formation, and Science exploration.",
+};
+
+const KNOWN_AR: Record<string, string> = {
+  "Parent / Teacher Plan": "خطة الوالدين / المعلم",
+  "Parent / Doctor Plan": "خطة الوالدين / المعلم",
+  "Teacher's plan": "خطة المعلم",
+  "Doctor's plan": "خطة المعلم",
+  "Ms. Fatima (Math Teacher)": "أ. فاطمة (معلمة الرياضيات)",
+  "Dr. Fatima (Speech & Math Clinic)": "أ. فاطمة (معلمة الرياضيات)",
+  "Mr. Bilal (English & Science Teacher)": "أ. بلال (معلم الإنجليزية والعلوم)",
+  "Dr. Bilal (Language Therapy)": "أ. بلال (معلم الإنجليزية والعلوم)",
+  "Teacher recommended focus on Grade 1 Math & visual counting. Do daily counting sums.":
+    "توصية المعلم: التركيز على رياضيات الصف الأول والعد بالصور. حلّ مسائل عدّ يوميًا.",
+  "Doctor prescribed focus on Grade 1 Math & visual counting. Do daily counting sums.":
+    "توصية المعلم: التركيز على رياضيات الصف الأول والعد بالصور. حلّ مسائل عدّ يوميًا.",
+  "Teacher recommended English prepositions, sentence formation, and Science exploration.":
+    "توصية المعلم: حروف الجر الإنجليزية وتكوين الجمل واستكشاف العلوم.",
+  "Doctor prescribed English prepositions, sentence formation, and Science exploration.":
+    "توصية المعلم: حروف الجر الإنجليزية وتكوين الجمل واستكشاف العلوم.",
 };
 
 export function planAuthor(prescribedBy: string | undefined, lang: LanguageCode): string {
   const by = (prescribedBy || "").trim();
-  if (lang !== "ar-SA") return by || "Doctor's plan";
-  if (!by) return KNOWN_AR["Doctor's plan"];
+  if (lang !== "ar-SA") return (by && KNOWN_EN[by]) || by || "Teacher's plan";
+  if (!by) return KNOWN_AR["Teacher's plan"];
   return KNOWN_AR[by] ?? by;
 }
 
-const AUTO_NOTE = /^Doctor prescribed personalized (.+) content for Grade (\d+)\.$/;
+const AUTO_NOTE = /^(?:Doctor prescribed|Teacher recommended) personalized (.+) content for Grade (\d+)\.$/;
 
 export function planNotes(notes: string | undefined, lang: LanguageCode): string {
   const text = (notes || "").trim();
   const auto = AUTO_NOTE.exec(text);
   if (auto) {
     const ids = auto[1].split(/\s*,\s*/);
-    if (lang === "ar-SA") return `خطة مخصّصة من الطبيب: ${ids.map((s) => SUBJECT_AR[s] ?? s).join("، ")} — الصف ${auto[2]}.`;
-    return `Doctor prescribed personalized ${ids.map((s) => SUBJECT_EN[s] ?? s).join(", ")} content for Grade ${auto[2]}.`;
+    if (lang === "ar-SA") return `خطة مخصّصة من المعلم: ${ids.map((s) => SUBJECT_AR[s] ?? s).join("، ")} — الصف ${auto[2]}.`;
+    return `Teacher recommended personalized ${ids.map((s) => SUBJECT_EN[s] ?? s).join(", ")} content for Grade ${auto[2]}.`;
   }
   if (lang === "ar-SA") return KNOWN_AR[text] ?? text;
-  return text;
+  return KNOWN_EN[text] ?? text;
 }
 
 // Common names the way they are written in Arabic.

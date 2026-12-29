@@ -12,7 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Logo from "../components/Logo";
 import { colors, type, radius } from "../theme";
-import FaceScannerView from "../components/FaceScannerView";
+import FaceScannerView, { type FaceScannerRef } from "../components/FaceScannerView";
 import {
   type ChildProfile,
   loadProfiles,
@@ -65,6 +65,8 @@ export default function FaceAuthScreen({
   const isProcessingRef = useRef(false);
   const unrecogCountRef = useRef(0);
   const hasRedirectedRef = useRef(false);
+  const capturedFaceRef = useRef<{ photo?: string; vector?: number[] } | null>(null);
+  const scannerRef = useRef<FaceScannerRef>(null);
   // no face seen for 5 seconds: tell the child how to help the camera
   const [noFaceHint, setNoFaceHint] = useState(false);
   // the face finder / face model still loading (first open of the web app)
@@ -169,9 +171,46 @@ export default function FaceAuthScreen({
     return () => clearTimeout(timer);
   }, [settings.language]);
 
+  async function openAddChildWithFace(announce = false) {
+    if (hasRedirectedRef.current || showAddModal) return;
+    hasRedirectedRef.current = true;
+    unrecogCountRef.current = 0;
+    // Grab the current live face from the 1st screen if we don't have one yet
+    if (!capturedFaceRef.current && scannerRef.current) {
+      try {
+        await scannerRef.current.capture();
+      } catch {}
+    }
+    setStatusMode("newFace");
+    setUnrecognizedFace(capturedFaceRef.current);
+    if (announce) {
+      speak(
+        settings.language === "ar-SA"
+          ? "لم يتم التعرف على الوجه. يرجى إضافة تفاصيل الطفل."
+          : "Face not recognized. Opening form to add child.",
+        settings.language || "en-US",
+        true
+      );
+    }
+    setShowAddModal(true);
+  }
+
+  // Wait 3 seconds once the face tools are ready: if no registered child matches in 3s,
+  // redirect directly to Add Child and reuse the captured face from this screen.
+  useEffect(() => {
+    if (toolsLoading || showAddModal || result?.recognized || hasRedirectedRef.current) return;
+    const timer = setTimeout(() => {
+      if (hasRedirectedRef.current || result?.recognized || showAddModal) return;
+      void openAddChildWithFace(true);
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [toolsLoading, showAddModal, result?.recognized, settings.language]);
+
   async function handleProbeVector(probeVector: number[], photoUri?: string) {
     lastFaceRef.current = Date.now();
     setNoFaceHint(false);
+    // Always record the latest face frame so openAddChildWithFace can reuse it even during redirect
+    capturedFaceRef.current = { photo: photoUri, vector: probeVector };
     if (
       isProcessingRef.current ||
       analyzing ||
@@ -186,7 +225,7 @@ export default function FaceAuthScreen({
     setStatusMode("analyzing");
 
     try {
-      // 100% On-Device mathematical feature vector matching via faceEngine (Threshold = 0.78)
+      // 100% On-Device mathematical feature vector matching via faceEngine
       let match = findMatch(probeVector, profiles);
       if (!match) {
         // saved faces may still be being re-read with the new face model
@@ -196,6 +235,7 @@ export default function FaceAuthScreen({
 
       if (match && match.score >= SIMILARITY_THRESHOLD) {
         unrecogCountRef.current = 0;
+        capturedFaceRef.current = null;
         setResult({
           recognized: true,
           matchedChild: match.child,
@@ -217,30 +257,10 @@ export default function FaceAuthScreen({
         setTimeout(() => {
           if (match.child) onSuccess(match.child);
         }, 700);
-      } else if (++unrecogCountRef.current < 2) {
-        // one unknown frame can be a blurry or turned face: look once more
-        // before deciding this is a new child
-        setStatusMode("scanning");
       } else {
-        // Face detected twice, but matches no enrolled child -> open Add Child
-        hasRedirectedRef.current = true;
-        unrecogCountRef.current = 0;
-        setStatusMode("newFace");
-
-        speak(
-          settings.language === "ar-SA"
-            ? "لم يتم التعرف على الوجه. يرجى إضافة تفاصيل الطفل."
-            : "Face not recognized. Opening form to add child.",
-          settings.language || "en-US",
-          true
-        );
-
-        // Do not pre-attach face photo so user fills form first and takes photo in Step 2
-        setUnrecognizedFace(null);
-
-        setTimeout(() => {
-          setShowAddModal(true);
-        }, 300);
+        // Save the captured face so the 3-second redirect reuses it in Add Child (no second face scan needed)
+        capturedFaceRef.current = { photo: photoUri, vector: probeVector };
+        setStatusMode("scanning");
       }
     } catch (err) {
       console.warn("[FaceAuth] Error matching:", err);
@@ -288,6 +308,7 @@ export default function FaceAuthScreen({
   const scanner = (
     <View style={[styles.ring, isTablet && styles.ringTablet]}>
       <FaceScannerView
+        ref={scannerRef}
         circular={true}
         size={isLargeTablet ? 300 : isTablet ? 260 : phoneScan}
         autoScan={!showAddModal && !result?.recognized && !analyzing && !hasRedirectedRef.current}
@@ -316,7 +337,7 @@ export default function FaceAuthScreen({
   const actions = (
     <View style={styles.actionsContainer}>
       <Pressable
-        onPress={() => setShowAddModal(true)}
+        onPress={() => void openAddChildWithFace(false)}
         style={({ pressed }) => [styles.primaryActionBtn, isTablet && styles.primaryActionBtnTablet, pressed && { opacity: 0.9 }]}
       >
         <Ionicons name="person-add" size={isTablet ? 22 : 19} color="white" />
@@ -329,7 +350,7 @@ export default function FaceAuthScreen({
         >
           <Ionicons name="lock-closed-outline" size={isTablet ? 18 : 16} color={F.navy} />
           <Text style={[styles.parentLinkText, isTablet && { fontSize: 15.5 }]}>
-            {ar ? "إعدادات الأهل والطبيب" : "Parent & Doctor Settings"}
+            {ar ? "إعدادات الأهل والمعلم" : "Parent & Teacher Settings"}
           </Text>
         </Pressable>
       )}
@@ -350,7 +371,7 @@ export default function FaceAuthScreen({
             <View style={{ flex: 1 }} />
             <LanguageToggle />
             {onOpenParentSettings && (
-              <Pressable onPress={onOpenParentSettings} style={styles.roundBtn} accessibilityLabel="Parent & Doctor Settings">
+              <Pressable onPress={onOpenParentSettings} style={styles.roundBtn} accessibilityLabel={ar ? "إعدادات الأهل والمعلم" : "Parent & Teacher Settings"}>
                 <Ionicons name="settings" size={20} color={F.blue} />
               </Pressable>
             )}
@@ -396,12 +417,13 @@ export default function FaceAuthScreen({
         onClose={() => {
           setShowAddModal(false);
           setUnrecognizedFace(null);
+          capturedFaceRef.current = null;
           unrecogCountRef.current = 0;
           setStatusMode("scanning");
           setTimeout(() => {
             hasRedirectedRef.current = false;
             isProcessingRef.current = false;
-          }, 2000);
+          }, 1500);
         }}
         onSaved={handleEnrollSaved}
         onDelete={async () => {

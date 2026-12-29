@@ -10,7 +10,7 @@ import { MIN_FACE_WIDTH, unitLength } from "./facePixels";
  * Tested (Dec 2026, 7 photos of 4 people, faces 130-220px wide): the same
  * person scored 0.64-0.98, different people at most 0.31.
  */
-export const SIMILARITY_THRESHOLD = 0.5;
+export const SIMILARITY_THRESHOLD = 0.62;
 
 /**
  * 3x3 Gaussian smoothing filter (removes high-frequency camera sensor noise/shot grain).

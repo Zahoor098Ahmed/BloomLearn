@@ -1277,3 +1277,125 @@
     - `.gitignore`
     - `.gitattributes`
     - `frontend/src/screens/SentencePictureScreen.tsx`
+
+- **17:49:07 – 17:59:49** ⏱️ Active Coding Session (**11 min**)
+  - 📁 **Files Worked On (6):**
+    - `AGENTS.md`
+    - `.gitignore`
+    - `frontend/_cnt.ts`
+    - `.gitattributes`
+    - `BloomLearn_MVP_Presentation.pdf`
+    - `BloomLearn_MVP_Presentation_source.html`
+
+## 2026-12-22
+
+- **11:27:31 – 11:27:31** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (4):**
+    - `CLAUDE.md`
+    - `AGENTS.md`
+    - `.mise.toml`
+    - `render.yaml`
+
+- **11:27:32 – 12:34:17** ⏱️ Active Coding Session (**67 min**)
+  - 📁 **Files Worked On (6):**
+    - `.gitignore`
+    - `.gitattributes`
+    - `BloomLearn_MVP_Presentation.pdf`
+    - `BloomLearn_Demo.mp4`
+    - `HopeBridge Digital Presentation (with videos).pdf`
+    - `AGENTS.md`
+
+- **12:56:06 – 12:56:09** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (1):**
+    - `HopeBridge Digital Presentation (with videos).pdf`
+
+- **13:30:04 – 13:30:05** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (2):**
+    - `AGENTS.md`
+    - `.gitignore`
+
+- **14:54:04 – 14:54:07** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (2):**
+    - `AGENTS.md`
+    - `.gitignore`
+
+- **16:11:50 – 16:14:52** ⏱️ Active Coding Session (**3 min**)
+  - 📁 **Files Worked On (5):**
+    - `AGENTS.md`
+    - `.gitignore`
+    - `.gitattributes`
+    - `HopeBridge Digital Presentation (with videos).pdf`
+    - `BloomLearn_MVP_Presentation.pdf`
+
+- **16:22:18 – 16:23:17** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (1):**
+    - `BloomLearn_MVP_Presentation.pdf`
+
+- **16:35:13 – 16:49:38** ⏱️ Active Coding Session (**14 min**)
+  - 📁 **Files Worked On (1):**
+    - `BloomLearn_MVP_Presentation.pdf`
+
+- **17:05:10 – 17:13:01** ⏱️ Active Coding Session (**8 min**)
+  - 📁 **Files Worked On (4):**
+    - `BloomLearn_Demo.mp4`
+    - `HopeBridge Digital Presentation (with videos).pdf`
+    - `.gitignore`
+    - `AGENTS.md`
+
+- **17:21:49 – 17:54:38** ⏱️ Active Coding Session (**33 min**)
+  - 📁 **Files Worked On (10):**
+    - `.gitattributes`
+    - `HopeBridge Digital Presentation (with videos).pdf`
+    - `CLAUDE.md`
+    - `BLOOMLEARN_MARKETING_SHOWCASE.md`
+    - `README.md`
+    - `.mise.toml`
+    - `render.yaml`
+    - `frontend/src/modules/i18n.ts`
+    - `frontend/src/screens/WelcomeScreen.tsx`
+    - `.gitignore`
+
+- **18:00:53 – 18:00:53** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (1):**
+    - `HopeBridge Digital Presentation (with videos).pdf`
+
+## 2026-12-28
+
+- **13:14:31 – 13:14:36** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (5):**
+    - `CLAUDE.md`
+    - `AGENTS.md`
+    - `.mise.toml`
+    - `render.yaml`
+    - `.gitattributes`
+
+- **17:32:45 – 17:32:47** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (2):**
+    - `AGENTS.md`
+    - `.gitignore`
+
+## 2026-12-29
+
+- **14:32:23 – 14:32:23** ⏱️ Active Coding Session (**1 min**)
+  - 📁 **Files Worked On (2):**
+    - `CLAUDE.md`
+    - `AGENTS.md`
+
+- **14:32:27 – 15:14:54** ⏱️ Active Coding Session (**42 min**)
+  - 📁 **Files Worked On (16):**
+    - `.mise.toml`
+    - `render.yaml`
+    - `.gitattributes`
+    - `frontend/src/components/ChildEnrollmentModal.tsx`
+    - `frontend/src/components/FaceScannerView.tsx`
+    - `frontend/src/modules/childProfiles.ts`
+    - `frontend/src/modules/i18n.ts`
+    - `frontend/src/modules/planText.ts`
+    - `frontend/src/screens/FaceAuthScreen.tsx`
+    - `frontend/src/screens/HomeScreen.tsx`
+    - `frontend/src/screens/ProgressScreen.tsx`
+    - `frontend/src/screens/SettingsScreen.tsx`
+    - `frontend/src/screens/SubjectScreen.tsx`
+    - `frontend/src/modules/faceEngine.ts`
+    - `frontend/src/components/ProfileAvatar.tsx`
+    - `frontend/src/components/RingAvatar.tsx`

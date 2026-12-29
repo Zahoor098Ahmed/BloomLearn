@@ -306,8 +306,8 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
             )}
           </Group>
 
-          {/* Children & Doctor Prescriptions */}
-          <Group icon="people-outline" title={lang === "ar-SA" ? "الأطفال وخطط الطبيب" : "Children & Doctor Prescriptions"} note={lang === "ar-SA" ? "يرى كل طفل المواد المخصّصة له وخطة الطبيب الخاصة به فقط. يتعرّف مسح الوجه تلقائيًا على الطفل الذي يستخدم الجهاز." : "Each child sees only their own assigned subjects and doctor clinical plan. Face scan automatically recognizes which child is using the device."}>
+          {/* Children & Teacher Plans */}
+          <Group icon="people-outline" title={lang === "ar-SA" ? "الأطفال وخطط المعلم" : "Children & Teacher Plans"} note={lang === "ar-SA" ? "يرى كل طفل المواد المخصّصة له وخطة المعلم الخاصة به فقط. يتعرّف مسح الوجه تلقائيًا على الطفل الذي يستخدم الجهاز." : "Each child sees only their own assigned subjects and teacher learning plan. Face scan automatically recognizes which child is using the device."}>
             {profilesList.map((p) => {
               const isActive = activeChildId === p.id;
               return (
@@ -391,7 +391,7 @@ export default function SettingsScreen({ onBack, onOpenHelp, onOpenPrivacy, onOp
               tint={colors.blueDeep}
               bg={colors.blue}
               label={lang === "ar-SA" ? "إضافة ملف طفل جديد" : "Add New Child Profile"}
-              detail={lang === "ar-SA" ? "تسجيل صورة الوجه وخطة الطبيب" : "Enroll face biometrics & doctor prescription"}
+              detail={lang === "ar-SA" ? "تسجيل صورة الوجه وخطة المعلم" : "Enroll face biometrics & teacher plan"}
               chevron
               onPress={() => {
                 setSelectedChildForEdit(null);

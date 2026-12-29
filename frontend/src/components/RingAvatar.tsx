@@ -6,6 +6,7 @@ export default function RingAvatar({ uri, emoji, size = 40 }: { uri?: string; em
   const ring = size + 6;
   return (
     <View style={[styles.ring, { width: ring, height: ring, borderRadius: ring / 2 }]}>
+      {/* Child photo / emoji hidden for now — show person icon only
       {uri ? (
         <ProfileAvatar uri={uri} size={size} />
       ) : (
@@ -13,6 +14,8 @@ export default function RingAvatar({ uri, emoji, size = 40 }: { uri?: string; em
           <Text style={{ fontSize: size * 0.52 }}>{emoji ?? "🌱"}</Text>
         </View>
       )}
+      */}
+      <ProfileAvatar size={size} borderWidth={0} />
       <View style={[styles.dot, { width: size * 0.3, height: size * 0.3, borderRadius: size * 0.15 }]} />
     </View>
   );
