@@ -27,6 +27,8 @@ const KNOWN_AR: Record<string, string> = {
   "Teacher's plan": "خطة المعلم",
   "Doctor's plan": "خطة المعلم",
   "Ms. Fatima (Math Teacher)": "أ. فاطمة (معلمة الرياضيات)",
+  "Ms. Fatima (Grade 3 Science Teacher)": "أ. فاطمة (معلمة العلوم للصف الثالث)",
+  "Explore Grade 3 Science video lessons, English and Math.": "استكشف دروس العلوم بالفيديو للصف الثالث، والإنجليزية والرياضيات.",
   "Dr. Fatima (Speech & Math Clinic)": "أ. فاطمة (معلمة الرياضيات)",
   "Mr. Bilal (English & Science Teacher)": "أ. بلال (معلم الإنجليزية والعلوم)",
   "Dr. Bilal (Language Therapy)": "أ. بلال (معلم الإنجليزية والعلوم)",

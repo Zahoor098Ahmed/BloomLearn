@@ -149,13 +149,7 @@ export default function HomeScreen({ onOpenSubject, onOpenSettings, onOpenHelp, 
           {child && (
             <View style={[styles.duo, wide && styles.duoWide]}>
               <View style={[styles.card, styles.childCard, wide && { width: "42%" }]}>
-                {photo ? (
-                  <ProfileAvatar uri={photo} size={46} />
-                ) : (
-                  <View style={styles.emojiAvatar}>
-                    <Text style={{ fontSize: 24 }}>{child.avatarIcon}</Text>
-                  </View>
-                )}
+                <ProfileAvatar uri={photo} size={46} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardName} numberOfLines={1}>
                     {childName(child.name, lang, child.nameAr)}

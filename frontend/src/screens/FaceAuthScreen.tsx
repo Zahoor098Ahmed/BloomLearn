@@ -18,11 +18,13 @@ import {
   loadProfiles,
   facesUpToDate,
   getCachedProfiles,
+  saveProfile,
   setActiveChild,
   subscribeProfiles,
 } from "../modules/childProfiles";
 import {
   findMatch,
+  generateFeatureVectorFromString,
   SIMILARITY_THRESHOLD,
 } from "../modules/faceEngine";
 import { isFaceDetectorLoading } from "../modules/faceDetect";
@@ -306,6 +308,35 @@ export default function FaceAuthScreen({
     });
   }
 
+  async function handleTryDemo() {
+    hasRedirectedRef.current = true;
+    const now = new Date().toISOString();
+    const existing = getCachedProfiles().find((p) => p.id === "demo_user_grade3");
+    const demoChild: ChildProfile = existing ?? {
+      id: "demo_user_grade3",
+      name: "Demo User",
+      nameAr: "مستخدم تجريبي",
+      age: 8,
+      avatarIcon: "person",
+      embedding: generateFeatureVectorFromString("bloomlearn_demo_user_grade3"),
+      biometricVersion: 2,
+      prescription: {
+        prescribedBy: "Ms. Fatima (Grade 3 Science Teacher)",
+        notes: "Explore Grade 3 Science video lessons, English and Math.",
+        assignedSubjects: ["science", "english", "math"],
+        assignedGrade: 3,
+        focusChapterIds: [],
+        dailySentenceGoal: 5,
+        speechRate: 0.88,
+      },
+      createdAt: now,
+      updatedAt: now,
+    };
+    const saved = existing ?? (await saveProfile(demoChild));
+    await setActiveChild(saved.id);
+    onSuccess(saved);
+  }
+
   // "BloomLearn" in its two colours, and who makes it
   const brand = (big: boolean) => (
     <View style={{ alignItems: big ? "center" : "flex-start" }}>
@@ -366,6 +397,15 @@ export default function FaceAuthScreen({
           </Text>
         </Pressable>
       )}
+      <Pressable
+        onPress={() => void handleTryDemo()}
+        style={({ pressed }) => [styles.demoBtn, isTablet && styles.demoBtnTablet, pressed && { opacity: 0.88 }]}
+      >
+        <Ionicons name="play-circle-outline" size={isTablet ? 20 : 18} color={F.green} />
+        <Text style={[styles.demoBtnText, isTablet && { fontSize: 15.5 }]}>
+          {ar ? "جرّب النسخة التجريبية" : "Try the Demo"}
+        </Text>
+      </Pressable>
     </View>
   );
 
@@ -499,6 +539,9 @@ const styles = StyleSheet.create({
   parentLinkBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 13, borderRadius: 30, backgroundColor: F.card, borderWidth: 1, borderColor: F.line },
   parentLinkBtnTablet: { paddingVertical: 16, backgroundColor: "#f4f8fd" },
   parentLinkText: { fontSize: 14.5, fontWeight: "700", color: F.navy },
+  demoBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 13, borderRadius: 30, backgroundColor: "#e8f8ee", borderWidth: 1.5, borderColor: "#b7ebc9" },
+  demoBtnTablet: { paddingVertical: 16 },
+  demoBtnText: { fontSize: 14.5, fontWeight: "800", color: F.green },
 
   shell: { width: "100%", maxWidth: 1100, flexDirection: "row", gap: 16, padding: 14, backgroundColor: F.card, borderRadius: 30, borderWidth: 1, borderColor: F.line, ...shadow },
   scanPane: { flex: 1.1, alignItems: "center", justifyContent: "center", paddingVertical: 28, borderRadius: 24, backgroundColor: "#dcf5ee" },

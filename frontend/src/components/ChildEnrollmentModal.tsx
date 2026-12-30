@@ -89,7 +89,7 @@ export default function ChildEnrollmentModal({
     initialProfile?.prescription?.assignedSubjects ?? ["english", "math", "science"]
   );
   const [assignedGrade, setAssignedGrade] = useState<Grade>(
-    initialProfile?.prescription?.assignedGrade ?? 1
+    initialProfile?.prescription?.assignedGrade ?? 3
   );
   const [focusChapters, setFocusChapters] = useState<string[]>(
     initialProfile?.prescription?.focusChapterIds ?? []
@@ -136,7 +136,7 @@ export default function ChildEnrollmentModal({
         setDoctorName("");
         setDoctorNotes("");
         setAssignedSubjects(["english", "math", "science"]);
-        setAssignedGrade(1);
+        setAssignedGrade(3);
         setFocusChapters([]);
         setDailyGoal("5");
         // Reuse the face photo + vector already captured on the scan screen if available
